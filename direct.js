@@ -96,6 +96,7 @@ export class Direct {
     this.sleep = sleep;
     this.receipts = receipts === true;
     this.rx = new Receiver(side);
+    this.incomingUntil = 0;
     this.controlRx = new ReceiptReceiver(side);
     this.controls = [];
     this.pending = new Map();
@@ -191,12 +192,15 @@ export class Direct {
     this.connected = this.preparing = false;
     this.controls.length = 0;
     this.pending.clear();
+    this.incomingUntil = 0;
     this.rx.clear();
     this.controlRx.clear();
   }
 
   async snapshot() {
+    const receiving = this.connected && this.incomingUntil > Date.now() && this.rx.key !== null;
     return {
+      receiving, incomingProgress:receiving ? this.rx.parts.length : 0, incomingParts:receiving ? this.rx.count : 0,
       boards: ['A','B'].map(id => ({id, connected: this.connected && id === this.side})),
       connected: this.connected, inbox: this.connected && this.inbox, busy: Boolean(this.preparing || this.job),
       receipts:this.receipts, receiptReady:this.connected && this.receipts && !this.backlog,
@@ -240,7 +244,15 @@ export class Direct {
     if (!this.connected || !(frame instanceof Uint8Array) || frame.length !== 8) return;
     const control = (frame[0] >> 4) >= 0xe;
     if (control && (!this.receipts || this.backlog)) return;
+    const previous = this.rx.parts.length;
+    const key = this.rx.key;
     const box = (control ? this.controlRx : this.rx).add(frame);
+    // Show only fragment counts until a whole envelope authenticates. A
+    // stalled transfer may still recover from the inbox after the hint fades.
+    if (!control && !this.backlog && (key !== this.rx.key || previous !== this.rx.parts.length)) {
+      this.incomingUntil = this.rx.key !== null && this.rx.parts.length < this.rx.count ? Date.now()+2600 : 0;
+      this.changed();
+    }
     if (!box) return;
     const nonce = hex(box.subarray(1,13));
     const requested = !control && this.controlRx.take(nonce);
@@ -357,6 +369,7 @@ export class Direct {
       if (recovering || this.recoveredPull || sequence < cursor) throw desync();
       this.rx.clear();
       this.controlRx.clear();
+      this.incomingUntil = 0;
       this.rejected++;
       this.inboxDropped += sequence - cursor - 1;
       this.changed();
@@ -374,6 +387,10 @@ export class Direct {
   }
 
   async listen(timeout=400) {
+    if (this.incomingUntil && this.incomingUntil <= Date.now()) {
+      this.incomingUntil = 0;
+      this.changed();
+    }
     if (this.inbox) return this.pull();
     const frame = await exchange(this.port,null,timeout);
     await this.receive(frame);

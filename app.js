@@ -164,6 +164,9 @@ function linkStatus() {
   if (direct && !state?.connected) return ['idle', linking ? 'Conectando por USB…' : 'USB directo'];
   if (!state) return ['idle', 'Buscando el puente…'];
   if (!state.connected) return ['error', 'Falta conectar una placa'];
+  if (direct && state.inbox && state.receipts && !state.receiptReady) return ['busy', 'Leyendo buzón…'];
+  if (direct && state.receiving) return ['busy', 'Recibiendo ' + state.incomingProgress + '/' + state.incomingParts];
+  if (direct && state.receiptBusy) return ['busy', 'Confirmando recepción…'];
   if (sending || state.busy) return ['busy', 'Radio ocupada'];
   if (standby()) return ['ok', 'Escuchando con la C3 ' + side];
   return ['ok', direct ? 'USB directo · C3 ' + side + ' conectada' : 'Dos placas conectadas'];
