@@ -23,6 +23,9 @@ flowchart LR
 
 | Estado | Qué confirma |
 | --- | --- |
+| Leyendo buzón | La app recupera las tramas pendientes en la C3. |
+| Recibiendo | El contador indica cuántos fragmentos llegaron. El texto se muestra al completar la autenticación. |
+| Confirmando | El teléfono está devolviendo un recibo al emisor. |
 | Enviando | El contador avanza con los fragmentos de texto que tuvieron eco. |
 | Enviado por radio | Una placa devolvió los ecos. Todavía falta la confirmación del chat de destino. |
 | Recibido por la app | El cliente del otro extremo devolvió un recibo autenticado. La lectura de la persona sigue sin confirmar. |

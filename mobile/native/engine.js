@@ -98,7 +98,7 @@ function merge(snapshot,allowEcho) {
     if (last && last.status === raw.status && last.progress === raw.progress) continue;
     const next = {...raw,id};
     if (!last || raw.status !== last.status) changed = true;
-    if (!last && allowEcho && raw.from !== s.side && raw.status === 'delivered') queueReply(raw);
+    if (!last && allowEcho && snapshot.receiptReady && raw.from !== s.side && raw.status === 'delivered') queueReply(raw);
     byId.set(id,next);
   }
   s.messages = [...byId.values()].slice(-200);
@@ -106,6 +106,9 @@ function merge(snapshot,allowEcho) {
   s.receiptBusy = !!snapshot.receiptBusy;
   s.busy = !!snapshot.busy || sending;
   s.receiving = !!snapshot.receiving;
+  s.incomingProgress = snapshot.incomingProgress;
+  s.incomingParts = snapshot.incomingParts;
+  s.loadingInbox = !!snapshot.connected && snapshot.inbox && !snapshot.receiptReady;
   s.rejected = snapshot.rejected;
   if (snapshot.inboxDropped > 0) s.inboxDropped = snapshot.inboxDropped;
   if (changed) persist();
@@ -175,7 +178,7 @@ async function disconnect(kind,reason='',code) {
     return {...m,status:'failed'};
   });
   if (interrupted) s.notice = 'El envío quedó sin confirmar. Podés recuperar el texto y enviarlo de nuevo.';
-  s.connected = s.busy = s.connecting = s.inbox = s.receiving = s.receiptBusy = false;
+  s.connected = s.busy = s.connecting = s.inbox = s.receiving = s.receiptBusy = s.loadingInbox = false;
   s.error = reason;
   if (node) await persist();
   publish();

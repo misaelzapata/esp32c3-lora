@@ -2,13 +2,13 @@
   "expo": {
     "name": "LoRaPhone",
     "slug": "loraphone",
-    "version": "0.4.2",
+    "version": "0.4.3",
     "icon": "../ios/App/Assets.xcassets/AppIcon.appiconset/LoRaPhone.png",
     "newArchEnabled": false,
     "updates": {"enabled": false},
     "android": {
       "package": "org.loraphone.app",
-      "versionCode": 6,
+      "versionCode": 7,
       "allowBackup": false,
       "softwareKeyboardLayoutMode": "resize",
       "permissions": ["android.permission.CAMERA"],

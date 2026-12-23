@@ -107,6 +107,7 @@ function Conversation({state, dispatch}) {
     ready = false, side = 'A', linked = false, fingerprint = '', connected = false, connecting = false,
     inbox = false, busy = false, messages = [], draft = '', error = '', notice = '', storage = 'loading',
     echo = false, receiving = false, deviceLabel = '', rejected = 0, inboxDropped = 0,
+    incomingProgress = 0, incomingParts = 0, receiptBusy = false, loadingInbox = false,
   } = state;
   const peer = side === 'A' ? 'B' : 'A';
   const locked = !ready || connecting || busy;
@@ -132,14 +133,17 @@ function Conversation({state, dispatch}) {
   const alertError = Boolean(localWarning || error || gap || rejected > 0);
   const storageWarning = storage === 'error' || storage === 'temporary';
   const roomTitle = linked && fingerprint ? 'Sala ' + fingerprint.slice(0, 4) : 'Sala';
+  const receiveLabel = incomingProgress && incomingParts ? 'Recibiendo ' + incomingProgress + '/' + incomingParts : 'Recibiendo…';
   const status = !ready ? 'Preparando…' : connecting ? 'Conectando…' :
     !linked ? 'Sin sala' : !connected ? 'Sin conexión USB' :
-    busy ? 'Enviando…' : receiving ? 'Recibiendo…' : 'C3 ' + side + ' conectada';
+    loadingInbox ? 'Leyendo buzón…' : receiving ? receiveLabel : receiptBusy ? 'Confirmando…' :
+    busy ? 'Enviando…' : 'C3 ' + side + ' conectada';
   const connectLabel = connecting ? 'Conectando…' : connected ? 'Desconectar' :
     wasConnected.current || error || messages.length ? 'Reconectar' : 'Conectar';
   const composerHint = malformed ? 'Revisá el último carácter' :
     excess > 0 ? 'Quitá ' + excess + (excess === 1 ? ' byte' : ' bytes') :
-    connecting ? 'Conectando al USB…' : busy ? 'Enviando. Podés seguir escribiendo.' :
+    connecting ? 'Conectando al USB…' : receiptBusy ? 'Confirmando recepción a ' + peer :
+    busy ? 'Enviando. Podés seguir escribiendo.' :
     !connected ? 'Conectá la C3 para enviar' : storageWarning ? archiveLabel(storage) :
     receiving ? 'Recibiendo de ' + peer + '…' : quoted ? 'La cita viaja con tu respuesta' :
     draft ? 'Para la placa ' + peer : archiveLabel(storage);
@@ -231,7 +235,7 @@ function Conversation({state, dispatch}) {
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={.86} style={s.brand}>LoRaPhone</Text>
             <View style={s.status} accessibilityLiveRegion="polite">
               <View style={[s.dot, connected && s.online, (busy || connecting) && s.active]} />
-              <Text numberOfLines={1} style={s.statusText}>{status}</Text>
+              <Text testID="chat-link-status" numberOfLines={1} style={s.statusText}>{status}</Text>
             </View>
           </View>
           <ChatButton testID="chat-devices" title={narrow ? undefined : 'Dispositivos'}

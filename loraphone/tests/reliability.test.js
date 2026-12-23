@@ -609,3 +609,31 @@ test('real Serial timer and native disconnect feed distinct Direct outcomes',{ti
   assert.equal(states.at(-1).connected,false);
   assert.equal(node.messages.length,0);
 });
+
+test('incoming progress exposes counts only, fades on a stalled transfer and omits the backlog',async () => {
+  const room = await CryptoBox.fromBytes(crypto.getRandomValues(new Uint8Array(32)));
+  const node = new Direct('B',room,{});
+  node.connected = true;
+  const frames = encode('A',await room.seal('A','reserved until complete'));
+  const states = [];
+  node.onChange = async () => states.push(await node.snapshot());
+  await node.receive(frames[0]);
+  await node.receive(frames[0]);
+  await node.receive(frames[1]);
+  const partial = await node.snapshot();
+  assert.equal(partial.receiving,true);
+  assert.equal(partial.incomingProgress,2);
+  assert.equal(partial.incomingParts,frames.length);
+  assert.deepEqual(partial.messages,[]);
+  assert.equal(states.length,2);
+  node.incomingUntil = Date.now()-1;
+  assert.equal((await node.snapshot()).receiving,false);
+  for(const frame of frames.slice(2)) await node.receive(frame);
+  const full = await node.snapshot();
+  assert.equal(full.receiving,false);
+  assert.equal(full.incomingParts,0);
+  assert.equal(full.messages[0].text,'reserved until complete');
+  node.backlog = 512;
+  await node.receive(frames[0]);
+  assert.equal((await node.snapshot()).receiving,false);
+});

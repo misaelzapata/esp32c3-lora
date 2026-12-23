@@ -48,7 +48,13 @@ async function open(browser,side) {
   await page.addInitScript(id=>{
     localStorage.setItem('loraphone:/:side',id);
     window.attached=true;
-    window.LoRaUI={state:s=>{window.view=JSON.parse(s);},devices:()=>window.devicesOpened=true};
+    window.activity={partial:false,confirming:false};
+    window.LoRaUI={state:s=>{
+      window.view=JSON.parse(s);
+      if (view.receiving && view.incomingProgress > 0 && view.incomingParts > view.incomingProgress &&
+          view.messages.length===0) window.activity.partial=true;
+      if (view.receiptBusy) window.activity.confirming=true;
+    },devices:()=>window.devicesOpened=true};
     window.LoRaDroid={postMessage:async raw=>{
       const send=window.loraNativeEvent;
       const {op,id}=JSON.parse(raw);
@@ -81,7 +87,8 @@ async function run() {
     await type(a,1,'saludo');
     await b.waitForFunction(()=>view.messages.some(m=>m.text==='saludo'&&m.status==='delivered'));
     await a.waitForFunction(()=>view.messages[0]?.status==='delivered');
-    console.log('Authenticated app receipt after board echoes');
+    assert.deepEqual(await b.evaluate(()=>window.activity),{partial:true,confirming:true});
+    console.log('Incoming fragment progress and authenticated app receipt after board echoes');
     await dispatch(b,'echo','true');
     await type(a,2,'hola');
     await a.waitForFunction(()=>view.messages.some(m=>m.from==='B'&&m.text.startsWith('Eco B · ')));

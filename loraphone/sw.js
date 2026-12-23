@@ -1,7 +1,7 @@
 // Exact shell allowlist. Firmware, flash.html, other tools, API requests and message bodies
 // are never cached. Use the registration path because Pages hosts many projects per origin.
 const PREFIX = 'loraphone:' + new URL(self.registration.scope).pathname + ':';
-const CACHE = PREFIX + '8';
+const CACHE = PREFIX + '9';
 const SHELL = ['index.html', 'app.js', 'link.js', 'room.js', 'setup.js', 'history.js', 'qr.js', 'style.css', 'wire.js',
   'manifest.webmanifest', 'mark.svg', 'icon-192.png', 'icon-512.png'];
 const USB = ['direct.js', 'serial.js', 'portable.js'];

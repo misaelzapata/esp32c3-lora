@@ -96,3 +96,22 @@ test('after a reconnection the backlog is read without radiating receipts for ol
   assert(await world.until(() => a.outbound()[1].status === 'delivered', 20000), a.outbound()[1].status);
   assertClean(world, a, b);
 }));
+
+test('a powered phone inbox and a foreground terminal can exchange one test reply and both receipts', async () => {
+  for (const seed of seeds(8)) {
+    await simulate({seed}, async world => {
+      const {a, b} = await world.pair({receipts:true, a:{inbox:true}, b:{inbox:false}});
+      await world.advance(seed % 20 * 69);
+      await a.send('hello');
+      assert(await world.until(() => b.inbound().length === 1,60000));
+      await world.advance(650);
+      assert(await world.until(() => b.direct.controls.length === 0 && b.idle(),60000));
+      await b.send('Echo · ' + b.inbound()[0].text);
+      assert(await world.until(() => a.inbound().length === 1 && b.outbound()[0].status === 'delivered',60000));
+      assert.equal(a.outbound()[0].status,'delivered');
+      assert.deepEqual(a.inbound().map(m => m.text),['Echo · hello']);
+      assert.deepEqual(b.inbound().map(m => m.text),['hello']);
+      assertClean(world,a,b);
+    });
+  }
+});

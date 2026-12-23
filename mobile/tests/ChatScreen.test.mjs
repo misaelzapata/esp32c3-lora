@@ -391,3 +391,15 @@ test('Expo root bridges QR, edits, incoming USB messages and renderer recovery t
   assert.equal(props('chat-draft').value,'recuperado');
   assert.equal(requests.filter(([action])=>action==='send').length,1);
 });
+
+test('inbound radio progress, inbox recovery and returning a receipt have distinct labels',t=>{
+  const ui=mount(t,{loadingInbox:true});
+  const label=()=>ui.get('link-status').children;
+  assert.equal(label(),'Leyendo buzón…');
+  ui.update({loadingInbox:false,receiving:true,incomingProgress:3,incomingParts:12});
+  assert.equal(label(),'Recibiendo 3/12');
+  ui.update({receiving:false,receiptBusy:true});
+  assert.equal(label(),'Confirmando…');
+  ui.update({connected:false,receiptBusy:false});
+  assert.equal(label(),'Sin conexión USB');
+});

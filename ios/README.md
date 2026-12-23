@@ -6,8 +6,8 @@ Aplicación iOS 16 o posterior con Swift, UIKit, WKWebView y Core MIDI. El iPhon
 
 1. Prepará la S3 y la C3 desde la computadora. Seguí el [esquema de conexión del adaptador](../adapter/README.md#wiring) con ambas placas apagadas.
 2. Alimentá la C3 por separado. Enchufá el puerto USB nativo de la S3 al iPhone con un cable de datos o un adaptador USB host compatible.
-3. Abrí la app en los dos extremos. Elegí **A** en uno y **B** en el otro. Tocá **Vincular sala** en el primero, generá un código y guardalo en privado. En el segundo tocá **Ya tengo un código** y usá el mismo. Compará las huellas completas desde **Sala**.
-4. Tocá **Conectar por USB MIDI** en el iPhone. Mantené conectado un solo adaptador LoRaPhone y cerrá otros clientes de la C3. Probá un mensaje corto y comprobá que aparezca en el otro dispositivo. El estado **Enviado sin confirmar** sólo confirma que la radio recibió los ecos.
+3. Abrí la app en los dos extremos. Elegí **A** en uno y **B** en el otro. Tocá **Vincular sala** en el primero, generá un código y guardalo en privado. En el segundo elegí **Escanear QR** o pegá la copia en **Ya tengo un código**. Compará las huellas completas desde **Sala**.
+4. Tocá **Conectar por USB MIDI** en el iPhone. Mantené conectado un solo adaptador LoRaPhone y cerrá otros clientes de la C3. Probá un mensaje corto y comprobá que aparezca en el otro dispositivo. **Enviado sin confirmar** indica que la radio recibió los ecos. **Entregado** requiere que el otro cliente devuelva el recibo autenticado.
 5. Con la app instalada podés usarla sin Wi-Fi ni datos móviles. Si aparece **Escuchando con la C3**, la placa puede conservar temporalmente mensajes en RAM mientras siga alimentada. Al volver a la app se intenta recuperar la conexión. Si apagás la C3, perdés lo pendiente. El firmware anterior requiere mantener la app abierta y la pantalla encendida.
 
 Antes de bloquear el teléfono, esperá a que terminen los envíos. LoRaPhone no necesita un servicio de iOS en segundo plano. La recepción durante el bloqueo depende de la placa. Ver también la [guía de la sala y sus estados](../loraphone/README.md).
