@@ -14,7 +14,7 @@ commercial radios and other ESP chips has not been demonstrated.
 
 Prepare two C3 boards, give one to each endpoint, choose opposite sides A and B, and share a new room code privately. Messages use AES-256-GCM in the client. Each text is a [Meshtastic Data](https://github.com/meshtastic/protobufs/blob/master/meshtastic/mesh.proto) payload with [TEXT_MESSAGE_APP](https://github.com/meshtastic/protobufs/blob/master/meshtastic/portnums.proto) and up to 233 bytes of UTF-8. The C3 firmware stores the last 512 opaque frames in RAM after the client enables reception. The board must remain powered. No Wi-Fi connection is needed between the two radios.
 
-- [Setup guide in Spanish](loraphone/README.md) and [physical radio test results](docs/loraphone-hardware.md).
+- [Setup guide in English](loraphone/README.en.md) · [Guía de vinculación en español](loraphone/README.md) · [Physical radio test results](docs/loraphone-hardware.md)
 - [Android client](android/README.md) with USB host support. The [iPhone client](ios/README.md) connects through a [USB MIDI adapter built with an ESP32-S3](adapter/README.md). Physical phone tests are pending.
 - [Node.js terminal client](cli/README.md) for an encrypted conversation with one C3 on a computer and another at the far end.
 - [Web flasher](flash-src/README.md) with a backup and checks before writing. Flashing a board replaces the existing application. Use dedicated boards.
