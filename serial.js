@@ -3,7 +3,15 @@
 const VID = 0x303a, PID = 0x1001;
 const identity = 'LORA 1 SF6 812500 2441400 8';
 const wait = ms => new Promise(ok => setTimeout(ok, ms));
-const unavailable = () => new Error('Se interrumpió la conexión USB.');
+const problem = (code, message) => Object.assign(new Error(message), {code});
+const unavailable = () => problem('usb_io_error','Se interrumpió la conexión USB.');
+const slowRead = () => problem('timeout','La C3 tardó demasiado en responder.');
+function radioError(event) {
+  if (!/^usb_[a-z_]{1,36}$/.test(event?.code ?? '')) return unavailable();
+  const message = event.error;
+  return problem(event.code, typeof message === 'string' && message.length <= 160 &&
+    !/[\x00-\x1f]|LP1\.|[0-9a-f]{16}/i.test(message) ? message : 'La C3 no completó la operación USB.');
+}
 const nativePort = () => globalThis.LoRaDroid || globalThis.webkit?.messageHandlers?.LoRaNative;
 let lastId = 0;
 
@@ -17,9 +25,10 @@ class Lines {
     this.buffer = '';
     this.queue = [];
   }
-  fail() {
+  fail(reason = unavailable()) {
     if (this.lost) return;
     this.lost = true;
+    this.reason = reason;
     this.pending?.(null);
     this.queue.length = 0;
     this.onDisconnect?.();
@@ -41,16 +50,18 @@ class Lines {
     }
   }
   async read(timeout = 1500) {
-    if (this.lost || this.pending) throw unavailable();
+    if (this.lost) throw this.reason;
+    if (this.pending) throw problem('protocol','Ya hay una lectura USB en curso.');
     if (this.queue.length) return this.queue.shift();
     return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => this.pending?.(null), timeout);
-      this.pending = line => {
+      const finish = line => {
         clearTimeout(timer);
         this.pending = null;
-        if (line == null) reject(unavailable());
+        if (line == null) reject(this.reason || slowRead());
         else resolve(line);
       };
+      const timer = setTimeout(() => finish(null),timeout);
+      this.pending = finish;
     });
   }
 }
@@ -61,20 +72,21 @@ class Native {
     this.requests = new Map();
     globalThis.loraNativeEvent = this.receive = event => {
       if (event?.disconnected) {
-        input.fail();
-        for (const callback of [...this.requests.values()]) callback(false);
+        const reason = radioError(event);
+        input.fail(reason);
+        for (const callback of [...this.requests.values()]) callback(false,reason);
       } else if (typeof event?.line === 'string') input.push(event.line);
-      else if (event?.id) this.requests.get(event.id)?.(event.ok === true);
+      else if (event?.id) this.requests.get(event.id)?.(event.ok === true,event.ok ? null : radioError(event));
     };
   }
   call(op, line) {
     return new Promise((ok, fail) => {
       const id = ++lastId;
-      const timer = setTimeout(() => finish(false), op === 'open' ? 60000 : 2000);
-      const finish = success => {
+      const timer = setTimeout(() => finish(false,problem('usb_request_timeout','El sistema no respondió a la operación USB.')), op === 'open' ? 60000 : 2000);
+      const finish = (success,error) => {
         this.requests.delete(id);
         clearTimeout(timer);
-        if (success) ok(); else fail(unavailable());
+        if (success) ok(); else fail(error || unavailable());
       };
       this.requests.set(id, finish);
       try { this.port.postMessage(JSON.stringify({id, op, line})); }
@@ -177,7 +189,7 @@ export class Serial {
     await port.open(silent);
     if (input.lost || this.input !== input) {
       await port.close().catch(() => {});
-      throw unavailable();
+      throw input.reason || unavailable();
     }
     await this.write('');
     await wait(320);
@@ -189,7 +201,7 @@ export class Serial {
         while (Date.now() < end) if (await this.read(end - Date.now()) === identity) return;
       } catch { /* allow a reset during port open */ }
     }
-    throw new Error('Se necesita una C3 con el firmware LoRaPhone SF6.');
+    throw input.reason || problem('usb_firmware','La C3 no confirmó el firmware de LoRaPhone SF6.');
   }
   async write(line) {
     if (!allowed(line)) throw unavailable();
@@ -201,7 +213,7 @@ export class Serial {
     return this.#send(line);
   }
   async #send(line) {
-    if (!this.port || this.input?.lost) throw unavailable();
+    if (!this.port || this.input?.lost) throw this.input?.reason || unavailable();
     let timer;
     try {
       await Promise.race([this.port.write(line), new Promise((_, reject) => {

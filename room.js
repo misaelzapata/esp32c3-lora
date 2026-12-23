@@ -126,21 +126,36 @@ export async function createCode() {
   }
 }
 
-// Store only an unexportable Web Crypto handle and a short display fingerprint.
-// An HTTP tab with no SubtleCrypto keeps its room in memory for this session only.
-async function keyStore(mode, action) {
+// Keep the original APK's database, version, object store and 'active' key.
+// This lets forgetting a room remove the key and both encrypted histories atomically.
+const historySlot = (fingerprint, side) => 'LoRaPhone/history/v1/' + fingerprint + '/' + side;
+
+async function keyStore(mode, action, slot) {
   const db = await new Promise((resolve, reject) => {
     const req = indexedDB.open('loraphone:' + new URL('./', location.href).pathname, 1);
     req.onupgradeneeded = () => req.result.createObjectStore('keys');
     req.onerror = () => reject(req.error);
+    req.onblocked = () => {
+      req.onsuccess = () => req.result.close();
+      reject(new Error('La base de datos de LoRaPhone está ocupada.'));
+    };
     req.onsuccess = () => resolve(req.result);
   });
   try {
     return await new Promise((resolve, reject) => {
-      const tx = db.transaction('keys', mode);
-      const request = action(tx.objectStore('keys'));
-      tx.oncomplete = () => resolve(request.result);
-      tx.onabort = () => reject(tx.error);
+      const tx = db.transaction('keys', mode, mode === 'readwrite' ? { durability: 'strict' } : undefined);
+      const store = tx.objectStore('keys');
+      const active = store.get('active');
+      const row = slot === undefined ? null : store.get(slot);
+      let result, failure;
+      // IDB requests run in order. Compare and update synchronously in the last
+      // success handler, then wait for the entire transaction to commit.
+      (row || active).onsuccess = () => {
+        try { result = action(store, active.result, row?.result); }
+        catch (error) { failure = error; tx.abort(); }
+      };
+      tx.oncomplete = () => resolve(result);
+      tx.onabort = () => reject(failure || tx.error || new Error('Se canceló el guardado local.'));
     });
   } finally {
     db.close();
@@ -150,6 +165,7 @@ async function keyStore(mode, action) {
 export class CryptoBox {
   #key;
   #raw;
+  #session;
 
   static async fromBytes(bytes) {
     if (!(bytes instanceof Uint8Array) || bytes.length !== 32) throw new TypeError('La clave debe tener 32 bytes.');
@@ -186,28 +202,113 @@ export class CryptoBox {
 
   async remember() {
     if (!this.#key || !globalThis.indexedDB) return false;
-    await keyStore('readwrite', store => store.put({ key: this.#key, fingerprint: this.fingerprint }, 'active'));
+    const fingerprint = this.fingerprint;
+    this.#session = await keyStore('readwrite', (store, active) => {
+      if (!this.#key) throw new Error('Vinculá una sala.');
+      const session = active?.fingerprint === fingerprint ? active.session ?? null
+        : base64url(crypto.getRandomValues(new Uint8Array(16)));
+      store.put({ key: this.#key, fingerprint, session }, 'active');
+      return session;
+    });
     return true;
   }
 
   static async restore() {
     if (!crypto.subtle || !globalThis.indexedDB) return null;
-    const record = await keyStore('readonly', store => store.get('active'));
+    const record = await keyStore('readonly', (_, active) => active);
     if (!record || record.key?.algorithm?.name !== 'AES-GCM' || record.key.algorithm.length !== 256 ||
         record.key.extractable !== false || !/^[A-F0-9]{16}$/.test(record.fingerprint)) return null;
     const box = new CryptoBox();
     box.#key = record.key;
     box.fingerprint = record.fingerprint;
+    box.#session = record.session ?? null; // A pre-history APK stored no session marker.
     return box;
   }
 
-  static async forget() {
-    if (crypto.subtle && globalThis.indexedDB) await keyStore('readwrite', store => store.delete('active'));
+  static async forget(expected) {
+    if (!globalThis.indexedDB) throw new Error('No se puede acceder a la sala guardada.');
+    await keyStore('readwrite', (store, active) => {
+      if (!active) return;
+      if (expected && (active.fingerprint !== expected.fingerprint || (active.session ?? null) !== expected.#session)) {
+        throw new Error('Cambió la sala vinculada. Volvé a abrir el chat.');
+      }
+      for (const side of ['A', 'B']) store.delete(historySlot(active.fingerprint, side));
+      store.delete('active');
+    });
+  }
+
+  // The AES key never leaves CryptoBox. The local context binds the format,
+  // room and side and is disjoint from the three-byte radio context.
+  historyStore(side) {
+    destination(side);
+    const fingerprint = this.fingerprint;
+    const session = this.#session;
+    const slot = historySlot(fingerprint, side);
+    const additionalData = encoder.encode(slot);
+    const params = iv => ({ name: 'AES-GCM', iv, additionalData, tagLength: 128 });
+    const check = () => {
+      if (!this.#key || session === undefined || this.#session !== session ||
+          !globalThis.crypto?.subtle || !globalThis.indexedDB) {
+        throw new Error('No se puede usar el historial local de esta sala.');
+      }
+    };
+    const access = (mode, action) => {
+      check();
+      return keyStore(mode, (store, active, row) => {
+        check();
+        if (active?.fingerprint !== fingerprint || (active.session ?? null) !== session) {
+          throw new Error('Cambió la sala vinculada. Volvé a abrir el chat.');
+        }
+        return action(store, row);
+      }, slot);
+    };
+    const revision = row => {
+      if (row === undefined) return null;
+      if (!(row?.iv instanceof Uint8Array) || row.iv.length !== IV_BYTES ||
+          !(row.box instanceof ArrayBuffer) || row.box.byteLength < TAG_BYTES) {
+        throw new Error('El historial local está dañado.');
+      }
+      return base64url(row.iv);
+    };
+    const unchanged = (row, expected) => {
+      // Every write has a fresh IV, so it also identifies a stale tab.
+      if (revision(row) !== expected) throw new Error('El historial cambió. Volvé a abrir el chat.');
+    };
+    return {
+      read: async () => {
+        const row = await access('readonly', (_, row) => row);
+        const version = revision(row);
+        if (version === null) return null;
+        const bytes = new Uint8Array(await crypto.subtle.decrypt(params(row.iv), this.#key, row.box));
+        try {
+          check();
+          return { version, data: JSON.parse(decoder.decode(bytes)) };
+        } finally { bytes.fill(0); }
+      },
+      write: async (expected, data) => {
+        check();
+        const iv = crypto.getRandomValues(new Uint8Array(IV_BYTES));
+        const bytes = encoder.encode(JSON.stringify(data));
+        let box;
+        try { box = await crypto.subtle.encrypt(params(iv), this.#key, bytes); }
+        finally { bytes.fill(0); }
+        return access('readwrite', (store, row) => {
+          unchanged(row, expected);
+          store.put({ iv, box }, slot);
+          return base64url(iv);
+        });
+      },
+      clear: expected => access('readwrite', (store, row) => {
+        if (expected !== undefined) unchanged(row, expected);
+        store.delete(slot);
+      }),
+    };
   }
 
   destroy() {
     this.#raw?.fill(0);
     this.#raw = this.#key = null;
+    this.#session = undefined;
   }
 
   async seal(from, text) {
