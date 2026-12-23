@@ -9,7 +9,7 @@ let lastId = 0;
 
 export function allowed(line) {
   return typeof line === 'string' && !line.includes('\n') && !line.includes('\r') &&
-    /^(?:LORA\?|LORAINBOX\?|LORAPULL [0-9a-f]{8}|LORAPING [0-9a-f]{16} 0|LORAECHO (?:[1-9]\d{0,2}|1[01]\d\d|1200) 0|)$/u.test(line);
+    /^(?:ND\?|NDQ [02] [0-9a-f]{84}|LORA\?|LORAINBOX\?|LORAPULL [0-9a-f]{8}|LORAPING [0-9a-f]{16} 0|LORAECHO (?:[1-9]\d{0,2}|1[01]\d\d|1200) 0|)$/u.test(line);
 }
 
 class Lines {
@@ -18,9 +18,11 @@ class Lines {
     this.queue = [];
   }
   fail() {
+    if (this.lost) return;
     this.lost = true;
     this.pending?.(null);
     this.queue.length = 0;
+    this.onDisconnect?.();
   }
   push(line) {
     if (this.lost || !line || line.length > 96 || !/^[ -~]+$/.test(line)) return;
@@ -163,12 +165,20 @@ export class Serial {
       globalThis.navigator?.usb?.requestDevice);
   }
   async open({silent = false} = {}) {
-    this.input = new Lines();
+    const input = this.input = new Lines();
+    input.onDisconnect = () => {
+      if (this.input === input && this.port) this.onDisconnect?.();
+    };
     const native = nativePort();
     if (silent && !native) throw unavailable();
     this.port = native ? new Native(native, this.input)
       : navigator.serial?.requestPort ? new WebPort(this.input) : new USB(this.input);
-    await this.port.open(silent);
+    const port = this.port;
+    await port.open(silent);
+    if (input.lost || this.input !== input) {
+      await port.close().catch(() => {});
+      throw unavailable();
+    }
     await this.write('');
     await wait(320);
     for (let attempt = 0; attempt < 3 && !this.input.lost; attempt++) {
@@ -182,7 +192,16 @@ export class Serial {
     throw new Error('Se necesita una C3 con el firmware LoRaPhone SF6.');
   }
   async write(line) {
-    if (!allowed(line) || this.input.lost) throw unavailable();
+    if (!allowed(line)) throw unavailable();
+    return this.#send(line);
+  }
+  async configureDevice(line) {
+    if (!(this.port instanceof WebPort || this.port instanceof USB) ||
+        typeof line !== 'string' || !/^NDSET (?:[GF]|O [0-9a-f]{6} [0-9a-f]{64})$/u.test(line)) throw unavailable();
+    return this.#send(line);
+  }
+  async #send(line) {
+    if (!this.port || this.input?.lost) throw unavailable();
     let timer;
     try {
       await Promise.race([this.port.write(line), new Promise((_, reject) => {

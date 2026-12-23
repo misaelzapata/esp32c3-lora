@@ -52,6 +52,7 @@ export class Direct {
       await this.port.write('LORAINBOX?');
       // Some older serial-to-MIDI bridges suppress unknown firmware replies.
       const capability = await this.port.read(1100).catch(() => '');
+      if (capability === 'ERR node') throw new Error('Conectá una C3 de mando para usar el chat.');
       this.inbox = capability === 'LORAINBOX 1';
       this.connected = true;
       this.run = this.loop();

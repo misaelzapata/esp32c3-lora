@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#11261f">
+  <meta name="theme-color" content="#edf3ed">
+  <title>Dispositivos · LoRaPhone</title>
+  <link rel="icon" type="image/svg+xml" href="./mark.svg">
+  <link rel="stylesheet" href="./devices.css">
+  <script type="module" src="./devices.js"></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="symbols">
+    <defs>
+      <symbol id="i-back" viewBox="0 0 24 24"><path d="M21 12H3m8-8-8 8 8 8"/></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12m0-12L6 18"/></symbol>
+      <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 5v2"/></symbol>
+      <symbol id="i-key" viewBox="0 0 24 24"><path d="M13 14a6 6 0 1 0-3-3L3 18v3h4v-3h3l1-2Z"/><circle cx="16" cy="8" r=".9"/></symbol>
+      <symbol id="i-radio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4m8.4-8.4a6 6 0 0 1 0 8.4M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/></symbol>
+      <symbol id="i-usb" viewBox="0 0 24 24"><path d="M12 18V4m-3 3 3-3 3 3M6 10v4l6 3m6-8v3l-6 3"/><circle cx="12" cy="20" r="2"/><circle cx="6" cy="9" r="1.4"/><rect x="17" y="6" width="2" height="2"/></symbol>
+      <symbol id="i-board" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2.5"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/></symbol>
+      <symbol id="i-setup" viewBox="0 0 24 24"><path d="M5 3v8m0 5v5M12 3v3m0 5v10M19 3v10m0 5v3"/><circle cx="5" cy="13.5" r="2.5"/><circle cx="12" cy="8.5" r="2.5"/><circle cx="19" cy="15.5" r="2.5"/></symbol>
+      <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="19" cy="12" r="1" fill="currentColor"/></symbol>
+      <symbol id="i-read" viewBox="0 0 24 24"><path d="M19 11a7 7 0 0 0-12-4l-3 3m0-5v5h5m-4 3a7 7 0 0 0 12 4l3-3m0 5v-5h-5"/></symbol>
+      <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 2v9m-5-5a8.5 8.5 0 1 0 10 0"/></symbol>
+      <symbol id="i-contact" viewBox="0 0 24 24"><path d="M1 15h4m15 0h3M8 14l8-7"/><circle cx="6.5" cy="15" r="1.5"/><circle cx="18.5" cy="15" r="1.5"/></symbol>
+      <symbol id="i-analog" viewBox="0 0 24 24"><path d="M2 12h4l3-8 5 16 4-11 1.5 3H22"/></symbol>
+      <symbol id="i-temp" viewBox="0 0 24 24"><path d="M8 14V5a3 3 0 0 1 6 0v9a5 5 0 1 1-6 0ZM11 9v8m7-12h2m-2 4h2"/><circle cx="11" cy="17.5" r="1"/></symbol>
+      <symbol id="i-light" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 10-11"/></symbol>
+    </defs>
+  </svg>
+  <div id="activity" role="status"></div>
+  <main id="app">
+    <header class="mast">
+      <div class="brand"><img src="./mark.svg" alt="" width="36" height="36">LoRaPhone</div>
+      <a href="./index.html" id="messages"><svg aria-hidden="true"><use href="#i-back"/></svg>Mensajes</a>
+    </header>
+    <noscript>Activá JavaScript para administrar tus dispositivos.</noscript>
+    <div class="shell">
+      <aside aria-label="Conexión y configuración">
+        <section class="station" aria-labelledby="connection-state">
+          <svg class="scene" aria-hidden="true" viewBox="0 0 300 132">
+            <path d="M22 89Q64 24 147 41T277 50" stroke="#9ae2c7" stroke-width="2" stroke-dasharray="2 7" fill="none"/>
+            <g transform="translate(4 22) rotate(-9 43 51)">
+              <rect x="11" y="7" width="64" height="96" rx="9" fill="#003f32"/>
+              <rect x="11" y="3" width="64" height="96" rx="9" fill="#167b64" stroke="#9be9bd" stroke-width="1.5"/>
+              <path d="M15 16v67m56-67v67" stroke="#f6eac2" stroke-width="7" stroke-dasharray="5 5"/>
+              <path d="M30 4h26v14H30z" fill="#dafe97"/>
+              <rect x="27" y="30" width="32" height="32" rx="4" stroke="#b7f6d1" stroke-width="4" stroke-dasharray="4 3" fill="#063b33"/>
+              <path d="M35 45v3m5-7v11m6-15v18m5-13v8" stroke="#dafe97" stroke-width="2.5" stroke-linecap="round"/>
+              <rect x="34" y="83" width="18" height="21" rx="3" fill="#d6eee3"/><path d="M38 101h10" stroke="#396e61" stroke-width="2"/>
+              <circle cx="27" cy="72" r="3" fill="#dafe97"/>
+            </g>
+            <g transform="translate(137 40)" fill="none" stroke="#bcf7d2" stroke-linecap="round" stroke-width="2.4">
+              <circle r="19" fill="#085744" stroke="none"/>
+              <path d="M-6-8a10 10 0 0 0 0 16M6-8a10 10 0 0 1 0 16M-11-14a18 18 0 0 0 0 28M11-14a18 18 0 0 1 0 28"/>
+              <circle r="3.8" fill="#dafe97" stroke="none"/>
+              <path d="M1 15q11 45 59 44" stroke-dasharray="2 7" stroke-width="2"/>
+            </g>
+            <g transform="translate(235 40)">
+              <circle r="31" fill="#fcf4c0"/><path d="M-10-1a10 10 0 1 1 20 0c0 6-5 6-5 12H-5c0-6-5-6-5-12Z" fill="#ffc65f" stroke="#735323" stroke-width="2"/>
+              <path d="M-4 16h8M0 9V4l-4-5m4 5 4-5" stroke="#735323" stroke-width="2" fill="none" stroke-linecap="round"/>
+            </g>
+            <g transform="translate(195 100)">
+              <circle r="22" fill="#b5e2ec"/><path d="M0-13C-2-8-9-2-9 3a9 9 0 0 0 18 0C9-2 2-8 0-13Z" fill="#4898b1" stroke="#105c72" stroke-width="1.8"/>
+              <path d="M-5 3q.3 4 4 5" stroke="white" stroke-width="2" fill="none" stroke-linecap="round"/>
+            </g>
+          </svg>
+          <div class="tag"><span id="usb-state">USB local</span></div>
+          <h2 id="connection-state" aria-live="polite">Preparando la conexión…</h2>
+          <p id="connection-hint">Conectá una placa de mando para consultar tus equipos.</p>
+          <button class="primary" id="connect-gateway" disabled><svg aria-hidden="true"><use href="#i-usb"/></svg><span>Conectar C3 por USB</span></button>
+        </section>
+        <div id="provision" hidden>
+          <a href="./flash.html?next=devices" id="install"><svg aria-hidden="true"><use href="#i-board"/></svg>Instalar en C3 nueva</a>
+          <button type="button" id="configure" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#i-setup"/></svg>Configurar por USB</button>
+        </div>
+        <p id="connection-alert" role="alert" class="alert" hidden></p>
+      </aside>
+
+      <section class="library" aria-labelledby="title">
+        <header>
+          <h1 id="title">Dispositivos</h1>
+          <button type="button" id="import-code" aria-haspopup="dialog" class="muted" disabled><svg aria-hidden="true"><use href="#i-key"/></svg>Importar código</button>
+        </header>
+        <p class="privacy"><svg aria-hidden="true"><use href="#i-lock"/></svg><span id="privacy-note">Esta lista queda en este navegador. Solo ves tus equipos y los que te compartieron.</span></p>
+        <p id="storage-note" class="caution" hidden>El almacenamiento es temporal. Guardá tus códigos antes de salir o recargar.</p>
+        <p id="notice" role="status" class="note" hidden></p>
+        <div id="empty" hidden>
+          <span class="illustration"><svg aria-hidden="true"><use href="#i-radio"/></svg></span>
+          <h2>Agregá tu primer equipo</h2>
+          <p id="intro">Usá una C3 como mando y otra para el relé o el sensor. Si ya tenés una invitación, importá el código.</p>
+          <button type="button" id="first" class="primary" aria-haspopup="dialog">Configurar un equipo</button>
+        </div>
+        <div id="device-list"></div>
+      </section>
+    </div>
+    <footer>LoRaPhone <span>·</span> LoRa 2,4 GHz <span>·</span> ESP32-C3</footer>
+  </main>
+
+  <dialog id="device-dialog" aria-labelledby="dialog-title">
+    <div class="dialog-header">
+      <h2 id="dialog-title" tabindex="-1"></h2>
+      <button type="button" id="dismiss" aria-label="Cerrar"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
+    <div id="panels">
+      <section id="setup" hidden>
+        <div class="setup-port">
+          <p id="setup-state"></p>
+          <button type="button" id="setup-connect" class="muted">Conectar C3 por USB</button>
+        </div>
+        <form id="setup-form" autocomplete="off">
+          <label for="role">Función de la placa</label>
+          <select id="role">
+            <option value="output">Relé o sensor</option>
+            <option value="gateway">Mando y mensajes</option>
+            <option value="forwarder">Repetidor</option>
+          </select>
+          <p id="role-detail" class="hint"></p>
+          <div id="output-fields">
+            <label for="name">Nombre del equipo</label>
+            <input id="name" type="text" maxlength="36" placeholder="Luz del patio" required>
+            <label for="kind">Equipo</label>
+            <select id="kind"></select>
+            <div class="row">
+              <div><label for="pin" id="pin-label">Puerto GPIO</label><select id="pin" required></select></div>
+              <div id="aux-wrap"><label for="aux" id="aux-label">Nivel activo</label><select id="aux" required></select></div>
+            </div>
+            <p id="pin-detail" class="hint"></p>
+          </div>
+          <p class="caution">Guardar apaga la salida anterior y reemplaza la configuración, las claves y los permisos.</p>
+          <label class="consent">
+            <input id="consent" type="checkbox" required>
+            <span>Desconecté las cargas y autorizo el cambio.</span>
+          </label>
+          <p class="hint">Con la C3 ya encendida, mantené presionado BOOT al guardar.</p>
+          <button type="submit" class="primary" id="save" disabled>Guardar en la C3</button>
+        </form>
+      </section>
+      <section id="saved" hidden>
+        <span class="done"><svg aria-hidden="true"><use href="#i-check"/></svg></span>
+        <p id="saved-info"></p>
+        <button class="primary" type="button" id="saved-code">Ver código de respaldo</button>
+        <button class="muted" type="button" data-done>Listo</button>
+      </section>
+
+      <section id="join" hidden>
+        <p>Usá una invitación privada o el respaldo de un equipo propio. Los códigos del chat no sirven para los dispositivos.</p>
+        <form autocomplete="off" id="import-form">
+          <label for="token">Código del equipo</label>
+          <input type="password" id="token" placeholder="Pegá el código completo" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" required>
+          <button type="submit" class="primary" id="import">Agregar a mi lista</button>
+        </form>
+      </section>
+
+      <section id="manage" hidden>
+        <p id="device-summary"></p>
+        <div id="owner">
+          <div class="permission-head">
+            <h3>Accesos</h3>
+            <button type="button" id="refresh-grants">Actualizar</button>
+          </div>
+          <p class="hint" id="permission-note"></p>
+          <ul id="grants"></ul>
+          <button class="primary" type="button" id="add-grant">Crear invitación</button>
+          <button type="button" id="backup" class="muted"><svg aria-hidden="true"><use href="#i-key"/></svg>Ver código de respaldo</button>
+        </div>
+        <button class="text-danger" type="button" id="remove">Quitar de mi lista</button>
+      </section>
+
+      <section id="grant" hidden>
+        <p>Generá una invitación para una sola persona. Quien tenga una copia del código también podrá usarlo hasta que revoques el acceso.</p>
+        <form autocomplete="off" id="grant-form">
+          <label for="guest">Nombre para recordar este acceso <span>(opcional)</span></label>
+          <input type="text" id="guest" placeholder="Ej. Ana" maxlength="36">
+          <label for="permission">Permiso</label>
+          <select id="permission">
+            <option value="view">Solo lectura</option>
+            <option value="control">Consultar y controlar</option>
+          </select>
+          <p id="scope" class="hint"></p>
+          <button type="submit" class="primary" id="grant-go">Autorizar y ver código</button>
+          <button type="button" data-back class="muted">Cancelar</button>
+        </form>
+      </section>
+
+      <section id="confirm" hidden>
+        <p id="confirm-info"></p>
+        <button type="button" class="danger" id="confirm-go"></button>
+        <button type="button" data-back class="muted">Cancelar</button>
+      </section>
+
+      <section id="secret" hidden>
+        <p id="secret-info"></p>
+        <textarea id="code" readonly rows="4" aria-label="Código privado" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+        <p id="copy-result" role="status"></p>
+        <button class="primary" type="button" id="copy">Copiar código</button>
+        <button class="muted" type="button" data-done>Listo</button>
+      </section>
+    </div>
+    <p id="panel-notice" role="status" class="note" hidden></p>
+    <p id="panel-alert" role="alert" class="alert" hidden></p>
+  </dialog>
+
+  <template id="item">
+    <article class="device">
+      <div class="device-head">
+        <span class="glyph"><svg aria-hidden="true"><use/></svg></span>
+        <div class="identity">
+          <h2 dir="auto"></h2>
+          <p class="kind"></p>
+        </div>
+        <button type="button" class="options" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#i-dots"/></svg></button>
+      </div>
+      <div class="response" role="status">
+        <strong></strong>
+        <p></p>
+      </div>
+      <div class="actions">
+        <button type="button" class="muted" data-act="read"><svg aria-hidden="true"><use href="#i-read"/></svg>Consultar</button>
+        <button type="button" class="primary" data-act="on">Encender</button>
+        <button type="button" class="outline" data-act="off">Apagar</button>
+      </div>
+    </article>
+  </template>
+</body>
+</html>

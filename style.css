@@ -30,6 +30,7 @@ button, textarea, a { font: inherit; color: inherit; -webkit-tap-highlight-color
 button, a { cursor: pointer; touch-action: manipulation; }
 button { background: transparent; border: 0; padding: 0; }
 a { color: var(--green); text-underline-offset: 3px; }
+a[aria-disabled="true"] { opacity: .58; cursor: default; }
 button:disabled { cursor: default; }
 :focus-visible { outline: 3px solid #078465; outline-offset: 3px; }
 button:active:not(:disabled) { transform: scale(.98); }
@@ -312,6 +313,7 @@ dialog p { color: var(--gray); font-size: 15px; line-height: 1.5; margin: 8px 0 
 #radio-tools > *, .install a { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; font-weight: 550; text-decoration: none; }
 #radio-tools .icon { width: 18px; height: 18px; }
 #radio-tools #offline { color: var(--gray); font-weight: 460; }
+#radio-tools > a:hover { text-decoration: underline; }
 #radio-tools.usb-active .prepare { display: none; }
 #radio-tools #usb-control { background: transparent; color: var(--green); font-size: inherit; padding: 0; }
 #standby-note { padding: 12px 15px; border-radius: 14px; background: var(--mist); color: var(--green); }
@@ -350,14 +352,17 @@ dialog p { color: var(--gray); font-size: 15px; line-height: 1.5; margin: 8px 0 
 #room-alert { font-size: 14px; margin: 10px 0 0; }
 #room-alert:empty { display: none; }
 @media (max-width: 480px) {
-  #radio-tools { font-size: 13px; }
+  #radio-tools { font-size: 13px; gap: 4px; }
   #radio-tools > * { gap: 3px; }
 }
-@media (max-width: 360px) {
-  #radio-tools { font-size: 12px; }
-  #radio-tools .icon { width: 15px; }
+@media (max-width: 438px) {
+  #radio-tools .icon { display: none; }
+  #radio-tools > * { line-height: 1.2; text-align: center; justify-content: center; }
+  #radio-tools #offline { max-width: 28%; }
 }
-@media (max-width: 330px) { #radio-tools .icon { display: none; } }
+@media (max-width: 360px) {
+  #radio-tools { font-size: 12px; padding-inline: 10px; }
+}
 .tight #radio-tools, .tight #http-note { display: none; }
 
 /* Keep both board selection and room management reachable on landscape phones.
