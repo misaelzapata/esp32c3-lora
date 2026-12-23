@@ -2,8 +2,10 @@
  * No binding, servo output or NVS access. The host never tells the listening board the payload.
  * LORATX <copies> <16 hex digits> [invert]   LORARX <timeout ms> [invert]
  * LORAPING <16 hex digits> [invert]         LORAECHO <timeout ms> [invert]
- * A message, a ping and its echo use separate sync words. Only an explicit LORAECHO replies. */
+ * LORAINBOX? opts in to silent ping reception and echo until reboot.
+ * LORAPULL <8 lowercase hex cursor> reads the next buffered frame. */
 #pragma once
+#include "peer_inbox.h"
 
 #define PEER_CHANNEL 41u
 #define PEER_MAX_MISSES 3u
@@ -11,7 +13,7 @@
 #define PEER_ECHO_SYNC 0x56
 #define PEER_PING_COPIES 32u
 
-static bool peer_listen(unsigned timeout_ms, bool inverted, uint8_t sync, uint8_t data[LORA_BYTES]) {
+static bool peer_listen(unsigned timeout_ms, bool inverted, uint8_t sync, uint8_t data[LORA_BYTES], bool silent) {
     peer_rx_t *rx = &peer_rx;
     memset(rx, 0, sizeof(*rx));
     rx->tuned = -1;
@@ -20,12 +22,15 @@ static bool peer_listen(unsigned timeout_ms, bool inverted, uint8_t sync, uint8_
     lora_track_init();
     rx_watchdog(rx, true);
     rx_tune(rx, PEER_CHANNEL);
-    reply("LORAREADY\n");
+    if (!silent) reply("LORAREADY\n");
     const int64_t end = esp_timer_get_time() + (int64_t)timeout_ms * 1000;
     unsigned searched = 0, tried = 0, good = 0, missed = 0;
     bool tracking = false, candidate = false, matched = false;
     int64_t when = 0;
-    while (esp_timer_get_time() < end && !burst_serial_stop_requested()) {
+    while (esp_timer_get_time() < end) {
+        // A host command may arrive on either port. Only foreground operations
+        // use the destructive cancel reader on their owning port.
+        if (silent ? burst_serial_pending() : burst_serial_stop_requested()) break;
         wdt_hal_write_protect_disable(&rx->watchdog);
         wdt_hal_feed(&rx->watchdog);
         wdt_hal_write_protect_enable(&rx->watchdog);
@@ -75,6 +80,7 @@ static bool peer_listen(unsigned timeout_ms, bool inverted, uint8_t sync, uint8_
     frequency_mhz = old_mhz;
     rx_ready = false;
     prepare_rx();
+    if (silent) return matched;
     char line[80];
     if (matched) {
         unsigned off = snprintf(line, sizeof(line), "LORADATA ");
@@ -86,6 +92,48 @@ static bool peer_listen(unsigned timeout_ms, bool inverted, uint8_t sync, uint8_
     snprintf(line, sizeof(line), "LORAEND %u %u %u %u\n", searched, tried, good, rx->failed);
     reply(line);
     return matched;
+}
+
+static void peer_echo(const uint8_t data[LORA_BYTES], bool inverted, bool silent) {
+    /* The other C3 may still be sending copies. Leave it time to switch to receive. */
+    const int64_t until = esp_timer_get_time() + PEER_PING_COPIES * TX_PACKET_US + 30000;
+    while (esp_timer_get_time() < until) {
+        if (!silent && burst_serial_stop_requested()) {
+            reply("ERR stopped\n");
+            return;
+        }
+        vTaskDelay(1);
+    }
+    tx_repeat(data, PEER_PING_COPIES, PEER_CHANNEL, inverted, PEER_ECHO_SYNC, silent);
+}
+
+/* Run on the serial task. No concurrent radio access, unsolicited output,
+ * active-port changes or consumed command bytes during background capture. */
+static void lora_peer_idle(void) {
+    if (!peer_inbox.enabled || burst_serial_pending()) return;
+    uint8_t data[LORA_BYTES];
+    if (peer_listen(INBOX_WAIT_MS, false, PEER_PING_SYNC, data, true)) {
+        inbox_append(&peer_inbox, data);
+        peer_echo(data, false, true);
+    }
+}
+
+static void peer_pull(uint32_t cursor) {
+    uint8_t data[LORA_BYTES];
+    uint32_t sequence;
+    if (!inbox_after(&peer_inbox, cursor, &sequence, data)) {
+        lora_peer_idle();
+        if (!inbox_after(&peer_inbox, cursor, &sequence, data)) {
+            reply("LORANONE\n");
+            return;
+        }
+    }
+    char line[48];
+    unsigned off = snprintf(line, sizeof(line), "LORABUF %08x ", (unsigned)sequence);
+    for (unsigned i = 0; i < LORA_BYTES; ++i)
+        off += snprintf(line + off, sizeof(line) - off, "%02x", data[i]);
+    strcpy(line + off, "\n");
+    reply(line);
 }
 
 /* Parse the whole token. A single hex digit followed by garbage must never turn on the PA. */
@@ -107,6 +155,17 @@ static bool peer_payload(const char *s, uint8_t data[LORA_BYTES]) {
 static bool lora_peer_command(const char *line) {
     if (!strcmp(line, "LORA?")) {
         reply("LORA 1 SF6 812500 2441400 8\n");
+        return true;
+    }
+    if (!strcmp(line, "LORAINBOX?")) {
+        peer_inbox.enabled = true;
+        reply("LORAINBOX 1\n");
+        return true;
+    }
+    if (!strncmp(line, "LORAPULL", 8)) {
+        uint32_t cursor;
+        if (!peer_inbox.enabled || line[8] != ' ' || !inbox_cursor(line + 9, &cursor)) goto invalid;
+        peer_pull(cursor);
         return true;
     }
     const bool ping = !strncmp(line, "LORAPING ", 9);
@@ -132,25 +191,15 @@ static bool lora_peer_command(const char *line) {
     if (*args && strcmp(args, "0") && strcmp(args, "1")) goto invalid;
     const bool inverted = *args == '1';
     if (ping) {
-        if (tx_repeat(data, PEER_PING_COPIES, PEER_CHANNEL, inverted, PEER_PING_SYNC)) {
+        if (tx_repeat(data, PEER_PING_COPIES, PEER_CHANNEL, inverted, PEER_PING_SYNC, false)) {
             uint8_t answer[LORA_BYTES];
-            peer_listen(600, inverted, PEER_ECHO_SYNC, answer);
+            peer_listen(600, inverted, PEER_ECHO_SYNC, answer, false);
         }
     } else if (listen) {
-        if (peer_listen(count, inverted, echo ? PEER_PING_SYNC : LORA_SYNC_PEER, data) && echo) {
-            /* The other C3 may still be sending copies. Leave it time to switch to receive. */
-            const int64_t until = esp_timer_get_time() + PEER_PING_COPIES * TX_PACKET_US + 30000;
-            while (esp_timer_get_time() < until) {
-                if (burst_serial_stop_requested()) {
-                    reply("ERR stopped\n");
-                    return true;
-                }
-                vTaskDelay(1);
-            }
-            tx_repeat(data, PEER_PING_COPIES, PEER_CHANNEL, inverted, PEER_ECHO_SYNC);
-        }
+        if (peer_listen(count, inverted, echo ? PEER_PING_SYNC : LORA_SYNC_PEER, data, false) && echo)
+            peer_echo(data, inverted, false);
     } else {
-        tx_repeat(data, count, PEER_CHANNEL, inverted, LORA_SYNC_PEER);
+        tx_repeat(data, count, PEER_CHANNEL, inverted, LORA_SYNC_PEER, false);
     }
     return true;
 invalid:

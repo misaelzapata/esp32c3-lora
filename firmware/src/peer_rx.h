@@ -1,5 +1,5 @@
 /* Fixed-channel 2 MS/s receive path for the eight-byte C3 modem.
- * Called only while a peer command is active. No background receiver. */
+ * Also used by the optional volatile inbox while the serial task is idle. */
 #pragma once
 #include "lora_track.h"
 

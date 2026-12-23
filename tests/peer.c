@@ -1,5 +1,6 @@
 /* Run the actual C3 peer commands, filter and decoder on a simulated board.
  * Arguments are a serial command, receive scenario, IQ polarity and carrier offset in Hz. */
+#include <assert.h>
 #include "board.h"
 #include "lora_modulator.h"
 
@@ -40,7 +41,18 @@ static unsigned peer_record(uint32_t when, long_result_t *r) {
 #define hop_record peer_record
 #include "peer_rx.h"
 
-static bool tx_repeat(const uint8_t data[LORA_BYTES], unsigned copies, unsigned channel, bool inv, uint8_t sync) {
+static unsigned quiet_echoes;
+static double input_at;
+static bool burst_serial_pending(void) { return input_at > 0 && now_us >= input_at; }
+
+static bool tx_repeat(const uint8_t data[LORA_BYTES], unsigned copies, unsigned channel, bool inv,
+                      uint8_t sync, bool silent) {
+    if (silent) {
+        assert(copies == 32 && channel == 41 && !inv && sync == 0x56);
+        assert(!memcmp(message, data, LORA_BYTES));
+        quiet_echoes++;
+        return true;
+    }
     printf("TX %u %u %u %02x ", copies, channel, inv, sync);
     for (unsigned i = 0; i < LORA_BYTES; i++) printf("%02x", data[i]);
     puts("");
@@ -50,7 +62,7 @@ static bool tx_repeat(const uint8_t data[LORA_BYTES], unsigned copies, unsigned 
 #include "lora_peer.h"
 
 int main(int argc, char **argv) {
-    if (argc != 5) return 1;
+    if (argc < 5) return 1;
     scenario = argv[2];
     mirror = atoi(argv[3]);
     carrier = atoi(argv[4]);
@@ -59,7 +71,19 @@ int main(int argc, char **argv) {
                 !strcmp(scenario, "echo") ? PEER_ECHO_SYNC : LORA_SYNC_PEER;
     lora_modulator_init();
     noise = 3;
-    if (!lora_peer_command(argv[1])) return 2;
+    // Optional extra commands exercise one uninterrupted simulated power cycle.
+    for (int i = 1; i < argc; i = i == 1 ? 5 : i + 1) {
+        if (!strcmp(argv[i], "@idle")) {
+            lora_peer_idle();
+        } else if (!strcmp(argv[i], "@pending")) {
+            input_at = now_us + 15000;
+            lora_peer_idle();
+            assert(burst_serial_pending() && now_us - input_at < 50000);
+            input_at = 0;
+        } else if (!strcmp(argv[i], "@stats")) {
+            printf("SIM %u %u %u %u\n", (unsigned)peer_inbox.written, quiet_echoes, stop_checks, (unsigned)now_us);
+        } else if (!lora_peer_command(argv[i])) return 2;
+    }
     if (tuned_channel > 79) return 3;
     return 0;
 }

@@ -1,0 +1,59 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace = 'org.loraphone.app'
+    compileSdk = 37
+
+    defaultConfig {
+        applicationId = 'org.loraphone.app'
+        minSdk = 26
+        targetSdk = 37
+        versionCode = 1
+        versionName = '0.1.0'
+    }
+    buildTypes.configureEach {
+        vcsInfo.include = false
+    }
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+}
+
+// Package a closed list from the shared client. Never copy a whole web directory into the APK.
+def phoneDir = rootProject.file('../loraphone')
+def webAssets = [
+    'index.html', 'style.css', 'app.js', 'link.js', 'room.js', 'setup.js', 'portable.js',
+    'direct.js', 'serial.js', 'wire.js', 'mark.svg', 'icon-192.png', 'icon-512.png'
+]
+def webOut = layout.buildDirectory.dir('generated/phone')
+def stagePhoneAssets = tasks.register('stagePhoneAssets', Sync) {
+    from(phoneDir) { include webAssets }
+    into(webOut)
+    doFirst {
+        def missing = webAssets.findAll { name ->
+            def asset = new File(phoneDir, name)
+            !asset.isFile() || asset.length() == 0 || asset.canonicalFile.parentFile != phoneDir.canonicalFile
+        }
+        if (missing) throw new GradleException("Missing LoRaPhone client files in ../loraphone: ${missing}")
+    }
+    doLast {
+        def page = new File(webOut.get().asFile, 'index.html')
+        String html = page.getText('UTF-8')
+        html = html.replaceAll(/<link rel="manifest"[^>]*>/, '')
+        html = html.replaceAll(/(?s)<a href="\.\/flash\.html"[^>]*>.*?<\/a>/, '')
+        page.setText(html, 'UTF-8')
+    }
+}
+android.sourceSets.main.assets.srcDir(webOut.get().asFile)
+tasks.named('preBuild').configure { dependsOn stagePhoneAssets }

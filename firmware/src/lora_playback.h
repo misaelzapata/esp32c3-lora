@@ -33,16 +33,23 @@ typedef struct {
     lora_plan_t plans[];
 } tx_stream_t;
 
-static tx_stream_t *tx_allocate(bool inverted, unsigned count) {
+static tx_stream_t *tx_allocate_mode(bool inverted, unsigned count, bool silent) {
     tx_stream_t *stream = heap_caps_malloc(sizeof(*stream) + count * sizeof(lora_plan_t),
                                             MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
-    if (!stream) reply("ERR memory\n");
-    else {
+    if (!stream) {
+        if (!silent) reply("ERR memory\n");
+    } else {
         lora_modulator_init();
         lora_phase_table(inverted, stream->table);
     }
     return stream;
 }
+
+#ifdef C3_SF5_TEST
+static tx_stream_t *tx_allocate(bool inverted, unsigned count) {
+    return tx_allocate_mode(inverted, count, false);
+}
+#endif
 
 static void tx_force(bool on) {
     ((void (*)(int))g_phyFuns[50])(on);
@@ -127,8 +134,9 @@ static void tx_finish(tx_stream_t *stream) {
 
 /* Repeat a single full frame at precisely spaced slots. Once a preamble has been seen, the
  * receiving C3 can place its next 2 ms capture over the two reference symbols and all the data. */
-static bool tx_repeat(const uint8_t data[LORA_BYTES], unsigned copies, unsigned channel, bool inverted, uint8_t sync) {
-    tx_stream_t *stream = tx_allocate(inverted, 1);
+static bool tx_repeat(const uint8_t data[LORA_BYTES], unsigned copies, unsigned channel, bool inverted,
+                      uint8_t sync, bool silent) {
+    tx_stream_t *stream = tx_allocate_mode(inverted, 1, silent);
     if (!stream) return false;
     lora_plan(data, sync, stream->plans);
     prepare_rx();
@@ -137,7 +145,7 @@ static bool tx_repeat(const uint8_t data[LORA_BYTES], unsigned copies, unsigned 
     const uint32_t owner = tx_on();
     unsigned sent = 0, cycles = 0;
     const int64_t start = esp_timer_get_time() + 100;
-    for (unsigned i = 0; i < copies && !burst_serial_stop_requested(); i++) {
+    for (unsigned i = 0; i < copies && (silent || !burst_serial_stop_requested()); i++) {
         const int64_t when = start + (int64_t)i * TX_PACKET_US;
         wdt_hal_write_protect_disable(&peer_rx.watchdog);
         wdt_hal_feed(&peer_rx.watchdog);
@@ -148,6 +156,7 @@ static bool tx_repeat(const uint8_t data[LORA_BYTES], unsigned copies, unsigned 
     }
     tx_off(owner);
     tx_finish(stream);
+    if (silent) return sent == copies;
     char line[64];
     snprintf(line, sizeof(line), "TXFIXEND %u cycles %u for %u\n", sent, cycles, (unsigned)LORA_TX_SAMPLES);
     reply(line);

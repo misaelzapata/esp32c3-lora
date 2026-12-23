@@ -1,6 +1,7 @@
 """Compile the portable C modem and exercise the actual serial command handler."""
 from pathlib import Path
 import subprocess
+import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -28,6 +29,7 @@ class ModemTest(unittest.TestCase):
         BUILD.mkdir(parents=True, exist_ok=True)
         cls.modulator = compile_program("modulator")
         cls.peer = compile_program("peer")
+        cls.inbox = compile_program("inbox")
 
     def test_320_ramp_plans_and_80_full_decodes(self):
         self.assertEqual(run(self.modulator).split(), ["40", "40"])
@@ -65,3 +67,61 @@ class ModemTest(unittest.TestCase):
                         "LORAPING 0123", "LORATX -2 nothex"):
             self.assertEqual(run(self.peer, command, "quiet", 0, 0), "ERR args\n", command)
         self.assertEqual(run(self.peer, f"LORATX 32 {data} 1", "quiet", 0, 0), f"TX 32 41 1 34 {data}\n")
+
+    def test_inbox_overwrite_reread_and_counter_rollover(self):
+        self.assertEqual(run(self.inbox), "OK 512\n")
+
+    def test_inbox_idle_echo_requires_activation_and_never_emits_unsolicited_serial(self):
+        output = run(self.peer, "@idle", "ping", 0, -81000, "@stats", "LORAINBOX?", "@idle",
+                     "LORAINBOX?", "LORAPULL 00000000", "LORAPULL 00000000", "LORA?", "@stats")
+        self.assertEqual(output.splitlines()[:-1], [
+            "SIM 0 0 0 0", "LORAINBOX 1", "LORAINBOX 1",
+            "LORABUF 00000001 00ff88990a0d3412", "LORABUF 00000001 00ff88990a0d3412",
+            "LORA 1 SF6 812500 2441400 8"])
+        self.assertRegex(output.splitlines()[-1], r"^SIM 1 1 0 [0-9]+$")
+
+    def test_inbox_pull_listens_if_empty_and_keeps_two_distinct_cursors(self):
+        output = run(self.peer, "LORAINBOX?", "ping", 0, 81000, "LORAPULL 00000000",
+                     "LORAPULL 00000001", "LORAPULL 00000000", "@stats")
+        self.assertEqual(output.splitlines()[:-1], ["LORAINBOX 1", "LORABUF 00000001 00ff88990a0d3412",
+                                                   "LORABUF 00000002 00ff88990a0d3412",
+                                                   "LORABUF 00000001 00ff88990a0d3412"])
+        self.assertRegex(output.splitlines()[-1], r"^SIM 2 2 0 [0-9]+$")
+
+    def test_inbox_does_not_echo_noise_ordinary_frames_or_echoes(self):
+        for scenario in ("quiet", "message", "echo", "radio"):
+            lines = run(self.peer, "LORAINBOX?", scenario, 0, 0, "LORAPULL 00000000", "@stats").splitlines()
+            self.assertEqual(lines[:-1], ["LORAINBOX 1", "LORANONE"])
+            self.assertRegex(lines[-1], r"^SIM 0 0 0 [0-9]+$")
+            self.assertTrue(390000 <= int(lines[-1].split()[-1]) <= 460000)
+
+    def test_inbox_yields_to_pending_commands_without_using_the_cancel_reader(self):
+        lines = run(self.peer, "LORAINBOX?", "quiet", 0, 0, "@pending", "LORA?", "@stats").splitlines()
+        self.assertEqual(lines[:-1], ["LORAINBOX 1", "LORA 1 SF6 812500 2441400 8"])
+        self.assertRegex(lines[-1], r"^SIM 0 0 0 [0-9]+$")
+
+    def test_inbox_requires_opt_in_and_exact_lowercase_cursor(self):
+        self.assertEqual(run(self.peer, "LORAPULL 00000000", "ping", 0, 0), "ERR args\n")
+        for bad in ("LORAPULL", "LORAPULL ", "LORAPULL 0", "LORAPULL 0000000A", "LORAPULL 12345678 ",
+                    "LORAPULL 123456789", "LORAPULL -0000000"):
+            result = run(self.peer, "LORAINBOX?", "ping", 0, 0, bad, "@stats")
+            self.assertEqual(result.splitlines(), ["LORAINBOX 1", "ERR args", "SIM 0 0 0 0"])
+
+    def test_two_port_idle_and_lease_using_patched_serial_source(self):
+        common = ROOT / "build/esp-sdr/main/common"
+        if not (common / "burst_serial.c").exists():
+            self.skipTest("Run tools/build.sh to prepare the patched ESP-SDR source first")
+        with tempfile.TemporaryDirectory(dir=BUILD) as work:
+            # Supply in-memory driver stubs in place of ESP-IDF headers.
+            tmp = Path(work)
+            for name in ("burst_serial.c", "burst_serial.h"):
+                (tmp / name).write_bytes((common / name).read_bytes())
+            for header in ("burst_gpio.h", "driver/uart.h", "esp_attr.h", "esp_check.h", "esp_timer.h",
+                           "freertos/FreeRTOS.h", "freertos/task.h", "soc/soc_caps.h",
+                           "hal/usb_serial_jtag_ll.h", "sdkconfig.h"):
+                (tmp / header).parent.mkdir(exist_ok=True)
+                (tmp / header).touch()
+            program = tmp / "serial_idle"
+            subprocess.run(["cc", "-O2", "-Wall", "-Wextra", "-Werror", "-I", tmp,
+                            ROOT / "tests/serial_idle.c", "-o", program], check=True)
+            self.assertEqual(run(program), "OK USB UART\n")

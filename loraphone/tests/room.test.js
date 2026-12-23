@@ -1,0 +1,111 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { CryptoBox, createCode, decodeBox, encodeBox, encodeText, decodeText, boxLengthForText } from '../room.js';
+import * as portable from '../portable.js';
+
+test('shared code creates matching room fingerprints and detects typing mistakes', async () => {
+  const code = await createCode();
+  assert.match(code, /^LP1\.[\w-]{43}\.[A-F0-9]{8}$/);
+  const alice = await CryptoBox.fromCode(code), bob = await CryptoBox.fromCode(code);
+  assert.equal(alice.fingerprint, bob.fingerprint);
+  assert.match(alice.fingerprint, /^[A-F0-9]{16}$/);
+  const wrong = code.slice(0, -1) + (code.endsWith('0') ? '1' : '0');
+  for (const input of ['', null, code.slice(1), wrong]) await assert.rejects(CryptoBox.fromCode(input));
+  await assert.rejects(CryptoBox.fromBytes(new Uint8Array(31)));
+});
+
+test('all 1..233 byte messages round-trip through a v2 envelope and canonical base64url', async () => {
+  const room = await CryptoBox.fromCode(await createCode());
+  for (let n = 1; n <= 233; n++) {
+    const text = 'ñ'.repeat(n >> 1) + 'a'.repeat(n % 2);
+    const from = n % 2 ? 'A' : 'B';
+    const frame = await room.seal(from, text);
+    assert.equal(frame.length, n + (n < 128 ? 33 : 34));
+    assert.equal(boxLengthForText(text), frame.length);
+    assert.equal(frame[0], 2);
+    const wire = encodeBox(frame);
+    assert.match(wire, /^[A-Za-z0-9_-]{46,356}$/);
+    assert.equal(await room.open(from, decodeBox(wire)), text);
+  }
+  for (const text of [' ', '', 'a'.repeat(234), '\ud800']) await assert.rejects(room.seal('A', text));
+  const example = encodeBox(await room.seal('A', 'ok'));
+  for (const bad of ['', '0'.repeat(357), example + '=', ' ' + example, null]) assert.throws(() => decodeBox(bad));
+});
+
+test('AES-GCM verifies the frame, direction and room before returning text', async () => {
+  const room = await CryptoBox.fromCode(await createCode());
+  const other = await CryptoBox.fromCode(await createCode());
+  const data = await room.seal('A', '¿Me recibís?');
+  const again = await room.seal('A', '¿Me recibís?');
+  assert.notDeepEqual(data.slice(1, 13), again.slice(1, 13));
+  await assert.rejects(other.open('A', data));
+  await assert.rejects(room.open('B', data));
+  await assert.rejects(room.open('A', data.slice(1)));
+  for (const index of [0, 1, 13, data.length - 1]) {
+    const changed = data.slice();
+    changed[index] ^= 1;
+    await assert.rejects(room.open('A', changed));
+  }
+  room.destroy();
+  await assert.rejects(room.open('A', data));
+  await assert.rejects(room.seal('A', 'Otro'));
+});
+
+test('Web Crypto and the portable fallback use the same fingerprint, AAD and tag layout', async () => {
+  const raw = crypto.getRandomValues(new Uint8Array(32));
+  const room = await CryptoBox.fromBytes(raw);
+  const hex = Buffer.from(await portable.digest(raw)).toString('hex').toUpperCase();
+  assert.equal(room.fingerprint, hex.slice(0, 16));
+  for (const from of ['A', 'B']) {
+    const aad = Uint8Array.of(2, from === 'A' ? 65 : 66, from === 'A' ? 66 : 65);
+    const text = '🛰'.repeat(58) + '!';
+    const frame = await room.seal(from, text);
+    const plaintext = await portable.open(raw, frame.slice(1, 13), aad, frame.slice(13));
+    assert.equal(decodeText(plaintext), text);
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const encrypted = await portable.seal(raw, iv, aad, encodeText(text));
+    assert.equal(await room.open(from, Uint8Array.of(2, ...iv, ...encrypted)), text);
+  }
+});
+
+test('text matches protoc --encode=meshtastic.Data with TEXT_MESSAGE_APP', () => {
+  // Checked against github.com/meshtastic/protobufs, meshtastic/mesh.proto and portnums.proto.
+  const vectors = [
+    ['Hola', '08011204486f6c61'],
+    ['Córdoba 🛰', '0801120d43c3b372646f626120f09f9bb0'],
+    ['a'.repeat(127), '0801127f' + '61'.repeat(127)],
+    ['a'.repeat(128), '0801128001' + '61'.repeat(128)],
+    ['a'.repeat(233), '080112e901' + '61'.repeat(233)],
+  ];
+  for (const [text, hex] of vectors) {
+    assert.equal(Buffer.from(encodeText(text)).toString('hex'), hex);
+    assert.equal(decodeText(Buffer.from(hex, 'hex')), text);
+  }
+});
+
+test('non-text, truncated, oversized, non-canonical and malformed UTF-8 payloads are rejected', () => {
+  for (const hex of ['0802120161', '08011a0161', '08011200', '0801120261', '0801120161ff',
+    '080112810061', '0801128002' + '61'.repeat(128), '0801120120', '08011201ff',
+    '080112ea01' + '61'.repeat(234)]) {
+    assert.throws(() => decodeText(Buffer.from(hex, 'hex')), TypeError);
+  }
+  for (const [v, n] of [[1, 29], [1, 190], [2, 33], [2, 268], [3, 40]]) {
+    const data = new Uint8Array(n);
+    data[0] = v;
+    assert.throws(() => encodeBox(data));
+    assert.throws(() => decodeBox(Buffer.from(data).toString('base64url')));
+  }
+});
+
+test('independent AES-GCM vectors open old raw text and new protobuf messages', async () => {
+  // Fixed fixtures generated by Python AESGCM using a synthetic key and distinct IVs.
+  const room = await CryptoBox.fromBytes(Uint8Array.from({length: 32}, (_, i) => i));
+  const legacy = decodeBox('ARAREhMUFRYXGBkaGzWR9HdpigmSnLDNiarlNaIOd1KTa_Lvxg');
+  const current = decodeBox('AiAhIiMkJSYnKCkqK9o7tH0vW6l8fhMgr-Hoa2JgdStfWFLL-xtUNZ89ra3Tbg');
+  assert.equal(await room.open('A', legacy), 'Hola C3!');
+  assert.equal(await room.open('A', current), 'Córdoba 🛰');
+  await assert.rejects(room.open('B', legacy));
+  await assert.rejects(room.open('B', current));
+  current[0] = 1;
+  await assert.rejects(room.open('A', current));
+});

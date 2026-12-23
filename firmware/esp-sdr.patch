@@ -40,6 +40,63 @@
      usb_serial_jtag_driver_config_t usb = {.tx_buffer_size = 8192, .rx_buffer_size = 8192};
      ESP_ERROR_CHECK(usb_serial_jtag_driver_install(&usb));
      ESP_ERROR_CHECK(esp_event_loop_create_default());
+@@ -229,5 +236,5 @@
+     (void)usb_serial_jtag_wait_tx_done(pdMS_TO_TICKS(100));
+     ESP_ERROR_CHECK(usb_serial_jtag_driver_uninstall());
+     burst_serial_init();
+-    burst_serial_serve(handle_command);
++    burst_serial_serve_idle(handle_command, lora_peer_idle);
+ }
+--- a/main/common/burst_serial.c
++++ b/main/common/burst_serial.c
+@@ -121,6 +121,17 @@
+     return 0;
+ #endif
+ }
++
++#if CONFIG_IDF_TARGET_ESP32C3
++bool burst_serial_pending(void) {
++    if (usb_serial_jtag_ll_rxfifo_data_available()) return true;
++#if CONFIG_ESP_SDR_UART_ENABLED
++    size_t count = 0;
++    if (uart_get_buffered_data_len(UART_NUM_0, &count) != ESP_OK || count) return true;
++#endif
++    return false;
++}
++#endif
+ 
+ bool burst_serial_stop_requested(void) {
+     char c;
+@@ -248,6 +259,10 @@
+ }
+ 
+ void burst_serial_serve(void (*handle)(char *line)) {
++    burst_serial_serve_idle(handle, NULL);
++}
++
++void burst_serial_serve_idle(void (*handle)(char *line), void (*idle)(void)) {
+     char line[128];
+     int owner = -1;
+     int64_t lease_deadline = 0;
+@@ -255,6 +270,7 @@
+         if (esp_timer_get_time() >= lease_deadline) owner = -1;
+         int status = burst_serial_poll_line(line, sizeof(line));
+         if (!status) {
++            if (idle) idle();
+             vTaskDelay(1);
+             continue;
+         }
+--- a/main/common/burst_serial.h
++++ b/main/common/burst_serial.h
+@@ -24,3 +24,8 @@
+  * owns the receiver: the other gets "ERR busy" until the owner sends RELEASE
+  * or stays silent for five seconds. RELEASE itself is answered here. */
+ void burst_serial_serve(void (*handle)(char *line));
++
++/* Optional serial task hook. Idle work must leave command bytes untouched. */
++void burst_serial_serve_idle(void (*handle)(char *line), void (*idle)(void));
++/* ESP32-C3 only. Inspect both transports without changing the selected port. */
++bool burst_serial_pending(void);
 --- a/main/CMakeLists.txt
 +++ b/main/CMakeLists.txt
 @@ -39,6 +39,10 @@

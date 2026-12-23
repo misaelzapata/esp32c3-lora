@@ -41,7 +41,8 @@ static uint32_t sample_word(double re, double im) {
     const int i = (int)lrint(re + noise * gauss()), q = (int)lrint(-(im + noise * gauss()));
     return ((uint32_t)i & 1023) | ((uint32_t)q & 1023) << 10;
 }
-static bool burst_serial_stop_requested(void) { return false; }
+static unsigned stop_checks;
+static bool burst_serial_stop_requested(void) { stop_checks++; return false; }
 static void reply(const char *text) { fputs(text, stdout); }
 static void vTaskDelay(unsigned ticks) { now_us += 1000 * ticks; }
 #define wdt_hal_init(ctx, ...) (void)(ctx)

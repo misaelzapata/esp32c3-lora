@@ -1,0 +1,122 @@
+:root {
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+  color:#132e25;
+  background:#f3f6ef;
+  color-scheme:light;
+  --green:#065744;
+  --lime:#dafe97;
+  --gray:#51695e;
+  --line:#d9e3da;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  -webkit-text-size-adjust:100%;
+}
+* {box-sizing:border-box}
+[hidden] {display:none!important}
+body {margin:0; padding:24px 20px max(25px,env(safe-area-inset-bottom)); background:linear-gradient(135deg,#f6f8ef,#e3ede5); min-height:100vh; min-height:100dvh; display:grid; place-items:center}
+main {width:min(100%,940px); min-width:0}
+h1,h2,p,ol,ul {margin:0}
+h1 {font-size:clamp(34px,4vw,45px); letter-spacing:-1.7px; line-height:1.06; margin:18px 0; font-weight:680}
+h1 strong {display:block; color:var(--lime); font-weight:inherit}
+h2 {font-size:clamp(21px,3vw,25px); line-height:1.2; font-weight:680; letter-spacing:-.7px}
+p {font-size:15px; color:var(--gray); line-height:1.5}
+button,a,input,select {font:inherit; color:inherit; cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent}
+button {border:0; background:none; padding:0}
+a {text-decoration:none}
+a:hover,.small:hover {text-decoration:underline; text-underline-offset:3px}
+button:not(:disabled):active {transform:translateY(1px)}
+:focus-visible {outline:3px solid #078466; outline-offset:3px}
+button:disabled {cursor:default; color:#63786e; background:#e5ede6; border-color:#e5ede6}
+.icon {width:21px; height:21px; stroke:currentColor; fill:none; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round}
+header,.brand,header a,.tag,.version,.device,.status-row,.consent,#connection-label {display:flex; align-items:center}
+header,.version,.device,.status-row,#connection-label {justify-content:space-between}
+header {margin:0 3px 20px}
+.brand {gap:10px; font-size:24px; font-weight:750; letter-spacing:-1.1px}
+header a {color:var(--green); font-size:14px; gap:6px; min-height:40px; font-weight:600}
+header a .icon {width:17px}
+.shell {display:grid; grid-template-columns:minmax(285px,.88fr) minmax(385px,1.15fr); border:1px solid #d3dfd5; background:#fff; border-radius:28px; overflow:hidden; box-shadow:0 18px 64px #204d381a,0 3px 8px #204d3807}
+.intro {position:relative; display:flex; flex-direction:column; background:radial-gradient(ellipse at 55% 68%,#10765d,transparent 53%),var(--green); color:white; padding:36px; min-width:0}
+.intro p {color:#d7ede1; font-size:15px; max-width:325px}
+.tag,.version {font-family:var(--mono); font-size:12px; color:#d3f0de}
+.tag {gap:8px; text-transform:uppercase; letter-spacing:1px; font-size:11px}
+.tag span {background:var(--lime); width:7px; height:7px; border-radius:50%}
+.board-art {display:block; margin:auto; width:100%; max-width:320px; padding:22px 0}
+.version {gap:8px; flex-wrap:wrap}
+.task {padding:36px; min-width:0; display:flex; flex-direction:column}
+.steps {display:flex; justify-content:space-between; list-style:none; padding:0; margin-bottom:35px; color:var(--gray); gap:8px}
+.steps li {display:flex; align-items:center; gap:6px; font-size:13px; font-weight:540}
+.steps li::before {content:attr(data-step); display:grid; place-items:center; background:#edf2eb; border-radius:50%; width:25px; height:25px; flex:none; font-size:12px; font-weight:650}
+.steps li[aria-current] {color:var(--green); font-weight:650}
+.steps li[aria-current]::before {background:var(--green); color:white}
+.steps li.done::before {content:'✓'; background:var(--lime); color:#1b5542}
+.status-row {gap:12px}
+#percentage {font-family:var(--mono); font-size:13px; white-space:nowrap}
+#status-detail {margin-top:10px}
+#status.error h2 {color:#a4371f}
+progress {appearance:none; width:100%; height:8px; border-radius:5px; background:#e5ede6; overflow:hidden; border:0; margin-top:20px; accent-color:var(--green)}
+progress::-webkit-progress-bar {background:#e5ede6}
+progress::-webkit-progress-value {background:var(--green)}
+progress::-moz-progress-bar {background:var(--green)}
+progress:indeterminate {animation:scan 1.4s linear infinite; background:linear-gradient(90deg,#e5ede6 20%,#8bbfac 50%,#e5ede6 80%); background-size:200% 100%}
+progress:indeterminate::-webkit-progress-bar {background:transparent}
+@keyframes scan {to {background-position:200% 0}}
+@media (prefers-reduced-motion:reduce) {progress:indeterminate {animation:none}}
+#connection-label,.device {margin:20px 0 0; font-size:14px; gap:10px; flex-wrap:wrap}
+select {border:1px solid #b8cec1; padding:9px; border-radius:10px; color:#254737; background:#f5f8f4}
+.hint {font-size:13px; margin-top:12px}
+.primary,.secondary {display:flex; justify-content:center; align-items:center; border-radius:13px; gap:8px; min-height:48px; padding:10px 14px; width:100%; text-align:center; font-size:15px; font-weight:615; margin-top:20px}
+.primary {color:#fff; background:var(--green)}
+.secondary {font-size:14px; background:#edf5ef; color:var(--green); margin-top:12px}
+.primary:not(:disabled):hover {background:#074738; text-decoration:none}
+.secondary:not(:disabled):hover {background:#dfede2; text-decoration:none}
+.small {min-height:32px; padding-inline:3px; color:var(--green); font-weight:550}
+.consent {align-items:flex-start; gap:10px; cursor:pointer; margin-top:20px; font-size:14px; line-height:1.45; color:#244137}
+.consent input {flex:none; margin:1px 0; width:19px; height:19px; accent-color:var(--green)}
+.notes {margin-top:auto; padding-top:26px}
+details {border-top:1px solid var(--line)}
+details p {margin-bottom:12px; font-size:14px}
+summary {cursor:pointer; list-style:none; position:relative; display:flex; flex-wrap:wrap; align-items:center; gap:7px; min-height:45px; font-size:14px; font-weight:575; padding-right:20px}
+summary::-webkit-details-marker {display:none}
+summary::after {position:absolute; content:'+'; right:3px; font-size:19px; font-weight:400; color:var(--gray)}
+details[open] summary::after {content:'−'}
+.integrity:not(:empty) {font-size:11px; color:var(--green); padding:4px 7px; background:#e2f4e6; border-radius:20px}
+#digests {list-style:none; padding:0; font-size:12px; color:var(--gray)}
+#digests li {margin-top:9px}
+code {font:12px var(--mono); overflow-wrap:anywhere}
+#digests code,#backup-sha {display:block; background:#f1f5f0; padding:7px; border-radius:5px; margin-top:4px; color:#325242}
+footer {text-align:center; font-size:13px; color:var(--gray); margin-top:18px}
+@media(max-width:860px) {
+  .task,.intro {padding:26px}
+}
+@media(max-width:735px) {
+  body {padding:12px 12px max(20px,env(safe-area-inset-bottom)); display:block}
+  main {max-width:520px; margin:auto}
+  header {margin-bottom:10px}
+  .brand {font-size:21px; gap:8px}
+  .brand img {width:29px; height:29px}
+  .shell {display:block; border-radius:22px}
+  .intro {padding:22px}
+  h1 {font-size:32px; margin:11px 0 13px; max-width:62%; letter-spacing:-1px}
+  .intro p {font-size:14px; max-width:100%}
+  .board-art {position:absolute; width:46%; padding:0; top:18px; right:0}
+  .version {margin-top:13px; font-size:11px}
+  .task {padding:21px 20px 10px}
+  .steps {margin-bottom:24px}
+  .steps li {font-size:12px; gap:5px}
+  .steps li::before {width:22px; height:22px}
+  #status-detail {font-size:14px}
+  #connection-label {margin-top:15px; font-size:13px}
+  .primary {margin-top:16px}
+  .notes {padding-top:20px}
+  footer {font-size:12px; margin-top:13px}
+}
+@media(max-width:365px) {
+  .intro {padding:18px}
+  h1 {font-size:27px}
+  .task {padding-inline:14px}
+  .steps li {font-size:11px; gap:3px}
+  .steps li::before {width:19px;height:19px}
+  .device {gap:3px}
+  .device strong,.small {font-size:13px}
+  select {font-size:12px}
+  .version {font-size:10px}
+}

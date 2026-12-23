@@ -2,11 +2,24 @@
 
 Two ordinary ESP32-C3 boards exchange short packets at 2.4 GHz using their built-in Wi-Fi radio.
 The boards synthesize the chirps, receive raw I/Q samples and decode messages themselves.
-There is no external LoRa transceiver. A USB terminal starts each operation and can check both ends.
+There is no external LoRa transceiver. Use the terminal for raw frames or LoRaPhone for encrypted conversations.
 
 This is an experimental point-to-point modem. It uses a fixed eight-byte SF6 frame with a private
 peer protocol. It has no gateway, mesh routing or LoRaWAN support. Compatibility with Meshtastic,
 commercial radios and other ESP chips has not been demonstrated.
+
+## LoRaPhone
+
+[Open the app](https://misaelzapata.github.io/esp32c3-lora/) · [Install C3 firmware](https://misaelzapata.github.io/esp32c3-lora/flash.html) · [Try a simulated conversation](https://misaelzapata.github.io/esp32c3-lora/?demo=1)
+
+Prepare two C3 boards, give one to each endpoint, choose opposite sides A and B, and share a new room code privately. Messages use AES-256-GCM in the client. Each text is a [Meshtastic Data](https://github.com/meshtastic/protobufs/blob/master/meshtastic/mesh.proto) payload with [TEXT_MESSAGE_APP](https://github.com/meshtastic/protobufs/blob/master/meshtastic/portnums.proto) and up to 233 bytes of UTF-8. The C3 firmware stores the last 512 opaque frames in RAM after the client enables reception. The board must remain powered. No Wi-Fi connection is needed between the two radios.
+
+- [Setup guide in Spanish](loraphone/README.md) and [physical radio test results](docs/loraphone-hardware.md).
+- [Android client](android/README.md) with USB host support. The [S3 adapter](adapter/README.md) provides a USB MIDI link for iPhone. Physical phone tests are pending.
+- [Web flasher](flash-src/README.md) with a backup and checks before writing. Flashing a board replaces the existing application. Use dedicated boards.
+- On a computer with two C3s, install the Python dependencies below and run `python -m tools.bridge`. Open the printed URL in two tabs and choose a different endpoint in each. The bridge handles encrypted envelopes in memory. Use only a trusted network for an explicitly bound LAN address.
+
+The direct client, Android app and local bridge share the same text format. A bridge cannot join a Meshtastic network using this modem.
 
 ## Reproduce the two-board test
 

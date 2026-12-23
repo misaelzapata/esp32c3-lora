@@ -1,0 +1,15 @@
+{
+  "name": "loraphone-portable",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild portable.js --bundle --format=esm --minify --legal-comments=inline --outfile=../loraphone/portable.js"
+  },
+  "dependencies": {
+    "@noble/ciphers": "2.5.0",
+    "@noble/hashes": "2.5.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

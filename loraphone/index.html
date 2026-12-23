@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#edf3ed">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="LoRaPhone">
+  <title>LoRaPhone · Mensajes LoRa</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="./mark.svg">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <symbol id="info" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.2"/>
+      </symbol>
+      <symbol id="send" viewBox="0 0 24 24">
+        <path d="m20.7 3.3-6.3 17.1a.7.7 0 0 1-1.3 0L10 14l-6.4-3.1a.7.7 0 0 1 0-1.3Z M10 14 20.7 3.3"/>
+      </symbol>
+      <symbol id="check" viewBox="0 0 24 24">
+        <path d="m2 13 4 4 10-10m-6 8 2 2L22 7"/>
+      </symbol>
+      <symbol id="close" viewBox="0 0 24 24">
+        <path d="M6 6l12 12M6 18 18 6"/>
+      </symbol>
+      <symbol id="down" viewBox="0 0 24 24">
+        <path d="M12 4v16m-7-7 7 7 7-7"/>
+      </symbol>
+      <symbol id="arrow" viewBox="0 0 24 24">
+        <path d="M5 12h14m-6-6 6 6-6 6"/>
+      </symbol>
+      <symbol id="board" viewBox="0 0 24 24">
+        <rect x="5" y="5" width="14" height="14" rx="2.5"/><rect x="9" y="9" width="6" height="6" rx="1"/>
+        <path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/>
+      </symbol>
+      <symbol id="radio" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="2"/><path d="M7.76 7.76a6 6 0 0 0 0 8.48m8.48-8.48a6 6 0 0 1 0 8.48M4.93 4.93a10 10 0 0 0 0 14.14M19.07 4.93a10 10 0 0 1 0 14.14"/>
+      </symbol>
+      <symbol id="lock" viewBox="0 0 24 24">
+        <path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v3"/>
+        <rect x="4" y="10" width="16" height="11" rx="3"/>
+      </symbol>
+      <symbol id="landscape" viewBox="0 0 340 230">
+        <defs>
+          <path id="pine" d="M0 0l-5 12h2l-5 11h4l-6 11h8v5h4v-5h8L4 23h4L3 12h2Z"/>
+        </defs>
+        <circle cx="94" cy="106" r="42" fill="#f5cc85"/>
+        <g fill="#c3dbca">
+          <path d="M0 104 37 81 67 99 108 131 149 108 166 111 192 94 213 102 252 77 278 88 312 71 340 84V230H0Z"/>
+          <path d="M156 56h28m-4-7h21M4 42h16m-3-6h11" fill="none" stroke="#b7cfbf" stroke-width="3" stroke-linecap="round"/>
+        </g>
+        <path fill="#8fbbaa" d="M0 105 41 113 62 127 83 133 124 156 166 139 200 128 232 108 251 111 269 102 293 109 340 108V230H0Z"/>
+        <path fill="#64a48c" d="M0 128 40 139 91 163 119 166 145 178 181 158 218 139 256 133 276 121 309 116 340 99V230H0Z"/>
+        <path fill="#337d69" d="M0 149 31 151 71 164 94 177 124 191 162 199 196 184 244 165 264 149 288 144 317 137 340 119V230H0Z"/>
+        <g stroke="#105c49" stroke-width="3" stroke-linecap="round" fill="none">
+          <path d="m217 155 11-66 11 66m-18-28 15 16m-1-16-15 16m8-64v12"/>
+          <path d="M216 90a16 16 0 0 1 0-22m24 22a16 16 0 0 0 0-22m-31 30a27 27 0 0 1 0-38m38 38a27 27 0 0 0 0-38" stroke-width="2.5"/>
+          <path d="M202 106a38 38 0 0 1 0-54m52 54a38 38 0 0 0 0-54" stroke-width="2" opacity=".55"/>
+        </g>
+        <circle cx="228" cy="79" r="5" fill="#105c49"/>
+        <path fill="#216d55" d="M0 173 87 206 158 180 195 156 221 149 247 149 275 155 312 145 340 140V230H0Z"/>
+        <g fill="#0e5844">
+          <path d="M0 158Q54 167 119 193T245 200L340 155V230H0Z"/>
+          <use href="#pine" transform="translate(10 99) scale(1.9)"/>
+          <use href="#pine" transform="translate(31 129) scale(1.3)"/>
+          <use href="#pine" transform="translate(56 145) scale(1.15)"/>
+          <use href="#pine" transform="translate(76 162) scale(.8)"/>
+          <use href="#pine" transform="translate(300 129) scale(1.45)"/>
+          <use href="#pine" transform="translate(275 153) scale(1.1)"/>
+          <use href="#pine" transform="translate(333 73) scale(2.4)"/>
+        </g>
+      </symbol>
+    </defs>
+  </svg>
+
+  <main class="shell">
+    <aside class="sidebar" aria-label="Ajustes del chat">
+      <div class="brand">
+        <img alt="" src="./mark.svg" width="40" height="40">
+        <h1>LoRaPhone</h1>
+        <span class="protocol" id="protocol">C3</span>
+      </div>
+      <div class="switcher">
+        <span id="choose">Enviar desde</span>
+        <div class="segmented" role="group" aria-labelledby="choose">
+          <button type="button" data-side="A" aria-pressed="true" aria-label="Enviar desde la placa A"><span>Placa </span>A</button>
+          <button type="button" data-side="B" aria-pressed="false" aria-label="Enviar desde la placa B"><span>Placa </span>B</button>
+        </div>
+      </div>
+      <div class="devices">
+        <h2 id="devices-heading">Conexión USB</h2>
+        <div class="device">
+          <svg class="icon" aria-hidden="true"><use href="#board"/></svg>
+          ESP32-C3 A <span data-board="A">Buscando</span>
+        </div>
+        <div class="device">
+          <svg class="icon" aria-hidden="true"><use href="#board"/></svg>
+          ESP32-C3 B <span data-board="B">Buscando</span>
+        </div>
+      </div>
+      <svg class="landscape" aria-hidden="true" viewBox="0 0 340 230"><use href="#landscape"/></svg>
+    </aside>
+
+    <section class="thread" aria-labelledby="recipient">
+      <header class="thread-head">
+        <svg class="mobile-landscape" aria-hidden="true" viewBox="0 0 340 230"><use href="#landscape"/></svg>
+        <span class="avatar" aria-hidden="true" id="destination">B</span>
+        <div class="contact">
+          <h2 id="recipient">Placa B</h2>
+          <p id="status" role="status">Preparando la conexión…</p>
+        </div>
+        <button type="button" class="details" aria-label="Detalles del enlace" aria-haspopup="dialog" id="open-details">
+          <svg class="icon" aria-hidden="true"><use href="#info"/></svg>
+          <span>Ver enlace</span>
+        </button>
+      </header>
+      <div id="demo-bar" class="demo-bar" hidden>
+        <span>Demo sin radio</span>
+        <a id="live-link" href="./">Salir de la demo <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+      </div>
+      <div id="radio-tools" hidden>
+        <a href="./flash.html" class="prepare">
+          <svg class="icon" aria-hidden="true"><use href="#board"/></svg>
+          Preparar C3
+        </a>
+        <button type="button" id="offline" aria-haspopup="dialog">Disponibilidad sin Wi-Fi</button>
+        <button type="button" class="connect-direct" id="usb-control" hidden>Conectar C3</button>
+        <button type="button" id="open-room" aria-haspopup="dialog" disabled>
+          <svg class="icon" aria-hidden="true"><use href="#lock"/></svg>
+          <span id="room-label">Vincular</span>
+        </button>
+      </div>
+      <p id="http-note" hidden>Esta página usa HTTP. Usala sólo en una red de confianza.</p>
+      <div class="chat">
+        <div id="scroller" tabindex="0" aria-label="Historial de la conversación">
+          <div id="empty">
+            <span class="glyph">
+              <svg class="icon" aria-hidden="true"><use href="#radio"/></svg>
+            </span>
+            <h3 id="empty-title">Preparando LoRaPhone…</h3>
+            <p id="empty-copy"></p>
+            <button type="button" id="start-room" aria-haspopup="dialog" hidden>Vincular sala</button>
+            <button type="button" id="known-code" aria-haspopup="dialog" hidden>Ya tengo un código</button>
+            <button type="button" class="connect-direct" hidden>Conectar C3 por USB</button>
+            <a id="try-demo" href="?demo=1" hidden>Probar una demo sin radio</a>
+          </div>
+          <div id="messages" role="log" aria-live="polite" aria-label="Mensajes" aria-relevant="additions text"></div>
+        </div>
+        <button id="jump" hidden type="button">Ver lo último <svg aria-hidden="true" class="icon"><use href="#down"/></svg></button>
+      </div>
+      <form id="composer">
+        <p role="alert" id="warning" hidden></p>
+        <div class="compose-inner">
+          <label class="sr-only" for="draft">Mensaje</label>
+          <textarea id="draft" rows="1" autocomplete="off" placeholder="Mensaje para B" spellcheck="true" enterkeyhint="send" aria-describedby="hint bytes"></textarea>
+          <button id="submit" aria-label="Enviar mensaje" type="submit" disabled>
+            <svg class="icon" aria-hidden="true"><use href="#send"/></svg>
+          </button>
+        </div>
+        <div class="compose-footer">
+          <span id="hint">Esperando conexión</span>
+          <span id="bytes"></span>
+        </div>
+      </form>
+    </section>
+  </main>
+  <dialog id="link-details" aria-labelledby="detail-title">
+    <div class="modal-head">
+      <h2 id="detail-title">Detalles del enlace</h2>
+      <button type="button" class="close" id="close-details" aria-label="Cerrar" autofocus>
+        <svg class="icon" aria-hidden="true"><use href="#close"/></svg>
+      </button>
+    </div>
+    <div class="route" aria-hidden="true">
+      <div><strong id="route-from">A</strong><span>Origen</span></div>
+      <div class="waves"><svg class="icon"><use href="#radio"/></svg>LoRa</div>
+      <div><strong id="route-to">B</strong><span>Destino</span></div>
+    </div>
+    <p id="detail-copy"></p>
+    <p id="standby-note" hidden></p>
+    <div class="device">ESP32-C3 A <span data-board="A">Buscando</span></div>
+    <div class="device">ESP32-C3 B <span data-board="B">Buscando</span></div>
+    <p id="privacy"></p>
+    <section class="install" id="install" aria-labelledby="install-heading">
+      <h3 id="install-heading">Uso sin Wi-Fi</h3>
+      <p id="install-info"></p>
+      <div>
+        <a href="./flash.html" class="prepare">Preparar C3</a>
+        <button type="button" id="install-app" hidden>Instalar app</button>
+      </div>
+    </section>
+    <div class="dialog-actions">
+      <button type="button" class="connect-direct" hidden>Conectar C3 por USB</button>
+      <a id="toggle-direct" href="?usb=1">USB directo</a>
+      <button id="retry" type="button" hidden>Volver a conectar</button>
+      <a id="toggle-demo" href="?demo=1">Probar demo sin radio</a>
+    </div>
+  </dialog>
+  <dialog id="room-dialog" aria-labelledby="room-title">
+    <div class="modal-head">
+      <h2 id="room-title">Vincular sala</h2>
+      <button type="button" class="close" id="close-room" aria-label="Cerrar" autofocus>
+        <svg class="icon" aria-hidden="true"><use href="#close"/></svg>
+      </button>
+    </div>
+    <div id="join-panel">
+      <p>Creá un código en un teléfono e ingresalo en el otro. Compartilo en privado con la persona que va a leer los mensajes.</p>
+      <button type="button" id="generate">Crear código de sala</button>
+      <form id="join-form" autocomplete="off">
+        <label for="room-input">Ya tengo un código</label>
+        <input id="room-input" type="password" maxlength="72" placeholder="Pegá el código completo" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+        <button type="submit">Usar código</button>
+      </form>
+    </div>
+    <div id="share-panel" hidden>
+      <p>Guardá el código ahora. Al cerrar esta ventana, LoRaPhone ya no podrá volver a mostrártelo.</p>
+      <textarea id="new-code" rows="3" readonly aria-label="Código secreto de sala" autocomplete="off" spellcheck="false"></textarea>
+      <div id="share-actions">
+        <button type="button" id="copy-code">Copiar</button>
+        <button type="button" id="accept-code">Ya lo guardé</button>
+      </div>
+    </div>
+    <div id="room-panel" hidden>
+      <p>Compará esta huella en los dos teléfonos. Debe coincidir para que puedan leer los mensajes de la sala.</p>
+      <strong id="fingerprint"></strong>
+      <p id="key-state"></p>
+      <button type="button" id="forget">Olvidar sala</button>
+      <div id="forget-confirm" hidden>
+        <p>Vas a quitar la clave guardada y los borradores de este dispositivo. Para volver a entrar necesitás el código original.</p>
+        <button type="button" id="confirm-forget">Quitar clave del dispositivo</button>
+      </div>
+    </div>
+    <p id="room-note" hidden>HTTP en red local. Usá una red de confianza. Al recargar, tenés que volver a ingresar el código.</p>
+    <p id="room-alert" role="status"></p>
+  </dialog>
+  <template id="bubble">
+    <article class="message">
+      <p class="copy" dir="auto"></p>
+      <progress aria-label="Partes enviadas" hidden></progress>
+      <footer><time></time><span class="delivery"></span><svg class="icon" aria-hidden="true"><use href="#check"/></svg></footer>
+      <button type="button" class="restore" hidden>Volver a editar</button>
+    </article>
+  </template>
+  <noscript>Activá JavaScript para usar LoRaPhone.</noscript>
+</body>
+</html>
