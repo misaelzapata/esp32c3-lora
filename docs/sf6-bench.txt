@@ -1,0 +1,65 @@
+OK both negative-control sets, cancellation and malformed commands
+OK A -> B invert=0 sent=0000000000000000 read=0000000000000000
+OK A -> B invert=1 sent=ffffffffffffffff read=ffffffffffffffff
+OK A -> B invert=0 sent=aa55aa55aa55aa55 read=aa55aa55aa55aa55
+OK A -> B invert=1 sent=00000d0a800102ff read=00000d0a800102ff
+OK B -> A invert=0 sent=0000000000000000 read=0000000000000000
+OK B -> A invert=1 sent=ffffffffffffffff read=ffffffffffffffff
+OK B -> A invert=0 sent=aa55aa55aa55aa55 read=aa55aa55aa55aa55
+OK B -> A invert=1 sent=00000d0a800102ff read=00000d0a800102ff
+8/8 edge cases
+OK both silence checks
+OK A -> B invert=0 sent=667d95a92c52091b read=667d95a92c52091b
+OK B -> A invert=0 sent=fe5d9d160c43c07e read=fe5d9d160c43c07e
+OK A -> B invert=1 sent=d714a6656a815a09 read=d714a6656a815a09
+OK B -> A invert=1 sent=98dad806ad6b6aac read=98dad806ad6b6aac
+OK A -> B invert=0 sent=c8a7b87b15a47e22 read=c8a7b87b15a47e22
+OK B -> A invert=0 sent=ee2afdff471c1335 read=ee2afdff471c1335
+OK A -> B invert=1 sent=ac4b41274bb28413 read=ac4b41274bb28413
+OK B -> A invert=1 sent=7c4f965c433d47ae read=7c4f965c433d47ae
+OK A -> B invert=0 sent=318ca74c534dd974 read=318ca74c534dd974
+OK B -> A invert=0 sent=2c58955547320841 read=2c58955547320841
+OK A -> B invert=1 sent=cbb8558db1783b0f read=cbb8558db1783b0f
+OK B -> A invert=1 sent=baca8e484b35fbf8 read=baca8e484b35fbf8
+OK A -> B invert=0 sent=93a63d1837164131 read=93a63d1837164131
+OK B -> A invert=0 sent=f185a5a5022c767e read=f185a5a5022c767e
+OK A -> B invert=1 sent=69516fde7c6abf60 read=69516fde7c6abf60
+OK B -> A invert=1 sent=f87f749f75d30b83 read=f87f749f75d30b83
+OK A -> B invert=0 sent=19fd11083ad0847e read=19fd11083ad0847e
+OK B -> A invert=0 sent=3ec9f62665edc5bf read=3ec9f62665edc5bf
+OK A -> B invert=1 sent=3c688c5803dafa17 read=3c688c5803dafa17
+OK B -> A invert=1 sent=47aa2bc7b55ce60d read=47aa2bc7b55ce60d
+OK A -> B invert=0 sent=4afc36cf4a622113 read=4afc36cf4a622113
+OK B -> A invert=0 sent=5e1580a6129b500d read=5e1580a6129b500d
+OK A -> B invert=1 sent=e3b954155847cea6 read=e3b954155847cea6
+OK B -> A invert=1 sent=ed18c8ce9886797a read=ed18c8ce9886797a
+OK A -> B invert=0 sent=835e96ee38f3f33e read=835e96ee38f3f33e
+OK B -> A invert=0 sent=7faf777c8adf764f read=7faf777c8adf764f
+OK A -> B invert=1 sent=c412bf74747de23d read=c412bf74747de23d
+OK B -> A invert=1 sent=90d4bdcef595ae1b read=90d4bdcef595ae1b
+OK A -> B invert=0 sent=e5a20220b7399fcb read=e5a20220b7399fcb
+OK B -> A invert=0 sent=622c5547a60f5770 read=622c5547a60f5770
+OK A -> B invert=1 sent=4069e5076122abc9 read=4069e5076122abc9
+OK B -> A invert=1 sent=e4c70df9ba2e2b87 read=e4c70df9ba2e2b87
+OK A -> B invert=0 sent=f66b2175a1251536 read=f66b2175a1251536
+OK B -> A invert=0 sent=d495bec7eadc3289 read=d495bec7eadc3289
+OK A -> B invert=1 sent=093cd7e0e41c6049 read=093cd7e0e41c6049
+OK B -> A invert=1 sent=173844287948f8a5 read=173844287948f8a5
+OK A -> B invert=0 sent=370cbc1dd4161af5 read=370cbc1dd4161af5
+OK B -> A invert=0 sent=c7827bdb149fdf9b read=c7827bdb149fdf9b
+OK A -> B invert=1 sent=c1b85e7342175ff1 read=c1b85e7342175ff1
+OK B -> A invert=1 sent=554bab0b5beae6a1 read=554bab0b5beae6a1
+40/40 messages matched with 32 copies per message
+OK A -> B -> A sent=e63099c50166daf2 read=e63099c50166daf2 echo=e63099c50166daf2
+OK B -> A -> B sent=88ac9df848a9461d read=88ac9df848a9461d echo=88ac9df848a9461d
+OK A -> B -> A sent=691ce1307cba0238 read=691ce1307cba0238 echo=691ce1307cba0238
+OK B -> A -> B sent=8f7b70e959e31874 read=8f7b70e959e31874 echo=8f7b70e959e31874
+OK A -> B -> A sent=1c0431fbb4ed5170 read=1c0431fbb4ed5170 echo=1c0431fbb4ed5170
+OK B -> A -> B sent=7d05c8a2501517f1 read=7d05c8a2501517f1 echo=7d05c8a2501517f1
+OK A -> B -> A sent=8203baedf7cf9c28 read=8203baedf7cf9c28 echo=8203baedf7cf9c28
+OK B -> A -> B sent=eaa1ca93a7c117c3 read=eaa1ca93a7c117c3 echo=eaa1ca93a7c117c3
+OK A -> B -> A sent=fc08ed9df5b7b3a3 read=fc08ed9df5b7b3a3 echo=fc08ed9df5b7b3a3
+OK B -> A -> B sent=c0ce1185da9729db read=c0ce1185da9729db echo=c0ce1185da9729db
+OK A -> B -> A sent=eeef8b0cde6c66d1 read=eeef8b0cde6c66d1 echo=eeef8b0cde6c66d1
+OK B -> A -> B sent=d825f95e7964adcd read=d825f95e7964adcd echo=d825f95e7964adcd
+12/12 round trips. Elapsed ms [407.8, 406.6, 407.1, 418.9, 408.1, 418.8, 407.9, 407.4, 407.9, 408.0, 408.1, 427.8]

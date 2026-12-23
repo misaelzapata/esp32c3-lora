@@ -1,0 +1,64 @@
+--- a/main/targets/esp32c3/receiver.c
++++ b/main/targets/esp32c3/receiver.c
+@@ -153,6 +153,14 @@
+ }
+ 
+ #include "ring_probe.h"
++#include "long_capture.h"
++#include "hop_capture.h"
++#include "peer_rx.h"
++#include "lora_playback.h"
++#include "lora_peer.h"
++#ifdef C3_SF5_TEST
++#include "bench.h"
++#endif
+ 
+ static bool capture(unsigned n, unsigned divider, unsigned format) {
+     unsigned elapsed;
+@@ -170,6 +178,10 @@
+ static void handle_command(char *line) {
+     if (burst_version_command(line)) return;
+     if (burst_gpio_command(line)) return;
++    if (lora_peer_command(line)) return;
++#ifdef C3_SF5_TEST
++    if (css5_command(line)) return;
++#endif
+ #ifdef RING_PROBE
+     if (ring_probe_command(line)) return;
+ #endif
+@@ -206,12 +218,7 @@
+ 
+ void app_main(void) {
+     esp_log_level_set("*", ESP_LOG_NONE);
+-    esp_err_t e = nvs_flash_init();
+-    if (e == ESP_ERR_NVS_NO_FREE_PAGES || e == ESP_ERR_NVS_NEW_VERSION_FOUND) {
+-        ESP_ERROR_CHECK(nvs_flash_erase());
+-        e = nvs_flash_init();
+-    }
+-    ESP_ERROR_CHECK(e);
++    ESP_ERROR_CHECK(nvs_flash_init());
+     usb_serial_jtag_driver_config_t usb = {.tx_buffer_size = 8192, .rx_buffer_size = 8192};
+     ESP_ERROR_CHECK(usb_serial_jtag_driver_install(&usb));
+     ESP_ERROR_CHECK(esp_event_loop_create_default());
+--- a/main/CMakeLists.txt
++++ b/main/CMakeLists.txt
+@@ -39,6 +39,10 @@
+     list(APPEND dependencies esp_driver_usb_serial_jtag)
+ endif()
+ 
++if(IDF_TARGET STREQUAL "esp32c3")
++    list(APPEND sources "${target_dir}/channel_filter.c" "${target_dir}/lora_track.c" "${target_dir}/lora_modulator.c")
++    list(APPEND dependencies esp_hal_wdt)
++endif()
+ if(IDF_TARGET STREQUAL "esp32s3" OR IDF_TARGET STREQUAL "esp32c3")
+     list(APPEND sources "common/rx_gain_verify.c")
+ endif()
+--- a/sdkconfig.defaults.esp32c3
++++ b/sdkconfig.defaults.esp32c3
+@@ -24,3 +24,6 @@
+ CONFIG_ESP_SDR_UART_RX_PIN=20
+ 
+ # CONFIG_ESP_CONSOLE_UART_DEFAULT is not set
++
++# During capture the application runs a bounded hardware watchdog.
++# CONFIG_ESP_TASK_WDT_EN is not set

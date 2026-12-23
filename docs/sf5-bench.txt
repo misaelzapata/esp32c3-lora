@@ -1,0 +1,5 @@
+OK A->B 2472 MHz, sent=62086e186836eaddfb slots=2600/2600 matched=20/20 wrong=0 mean peak/other bins=18.7 dB
+OK A->B 2479 MHz, sent=9c9f04150011b07198 slots=2599/2600 matched=20/20 wrong=0 mean peak/other bins=17.5 dB
+OK B->A 2472 MHz, sent=bbe8cc4b2e05f7f7dc slots=2600/2600 matched=20/20 wrong=0 mean peak/other bins=19.4 dB
+OK B->A 2479 MHz, sent=12dff550d756dc9049 slots=2600/2600 matched=20/20 wrong=0 mean peak/other bins=19.1 dB
+4/4 SF5 links passed
