@@ -12,13 +12,22 @@ Aplicación iOS 16 o posterior con Swift, UIKit, WKWebView y Core MIDI. El iPhon
 
 Antes de bloquear el teléfono, esperá a que terminen los envíos. LoRaPhone no necesita un servicio de iOS en segundo plano. La recepción durante el bloqueo depende de la placa. Ver también la [guía de la sala y sus estados](../loraphone/README.md).
 
+## Dispositivos privados
+
+1. Actualizá el [adaptador S3](../adapter/README.md#protocol) junto con las C3. La versión anterior del adaptador puede seguir pasando mensajes y descartar las consultas de dispositivos.
+2. Prepará cada C3 por su propio USB desde el navegador de una computadora. Elegí **Mando y mensajes** para la C3 conectada a la S3 y **Relé o sensor** para la remota. Se pueden agregar hasta dos **Repetidores** en el recorrido.
+3. Abrí **Dispositivos** en el iPhone y tocá **Importar código**. Ingresá el respaldo del equipo o una invitación. Guardá una copia privada antes de reinstalar o cambiar el identificador de la app.
+4. Tocá **Conectar por USB MIDI** y esperá **Mando conectado**. Usá **Consultar** para ver el estado de un equipo. Si una orden queda **Sin confirmar**, consultá su estado antes de repetirla. Al tocar **Mensajes**, la app libera el puerto y vuelve al chat.
+
+**English.** Update the S3 adapter and both C3s. In the desktop browser, set up the C3 connected to the S3 as a gateway and the remote C3 as an output or sensor. Add up to two optional forwarding boards. Open **Dispositivos**, import the owner's invitation or your backup, connect via USB MIDI and tap **Consultar**. If a command has no confirmed reply, check the device state before sending another.
+
 ## Compilar
 
 Usá una Mac con Xcode, XcodeGen, Node.js 22 o posterior y npm. Desde la raíz del repositorio ejecutá una de estas opciones.
 
 | Comando | Resultado |
 | --- | --- |
-| `ios/build.sh prepare` | Genera `ios/Generated/LoRaPhone.html` e `ios/LoRaPhone.xcodeproj` |
+| `ios/build.sh prepare` | Genera `LoRaPhone.html` y `Devices.html` en `ios/Generated/` y el proyecto `ios/LoRaPhone.xcodeproj` |
 | `ios/build.sh device` | Genera lo anterior y compila para un iPhone genérico arm64, sin firma |
 | `ios/build.sh test` | Crea un simulador de prueba nuevo, ejecuta XCTest y al terminar apaga y elimina sólo ese simulador |
 | `ios/build.sh all` | Compila sin firma para dispositivo y ejecuta las pruebas de simulador |
@@ -39,15 +48,15 @@ No guardes perfiles, certificados ni contraseñas en el repositorio.
 
 ## Qué se verifica
 
-Con `ios/test-adapter.sh` podés comprobar en una Mac la compatibilidad del código Swift con el analizador C que usa el firmware de la S3. La prueba recorre 1.206 comandos, incluidos los 1.200 tiempos válidos de escucha, y 14 respuestas. No abre puertos físicos.
+Con `ios/test-adapter.sh` podés comprobar en una Mac la compatibilidad del código Swift con el analizador C que usa el firmware de la S3. La prueba recorre 1.209 comandos, incluidos los 1.200 tiempos válidos de escucha, y 23 respuestas. Comprueba en memoria que Core MIDI conserva las 32 palabras de cada consulta cifrada. No abre puertos físicos.
 
 Las pruebas de simulador usan firma local ad hoc de Xcode sin certificados de equipo. Esto permite que WebKit acceda a su clave de Web Crypto en el llavero del simulador. El script usa un iPhone 16 Pro con iOS 26.5 y admite `LORAPHONE_SIM_DEVICE` y `LORAPHONE_SIM_RUNTIME` con otros identificadores instalados de iOS 17 o posterior.
 
-XCTest comprueba los comandos USB MIDI, el límite de 96 bytes de respuesta, el armado de mensajes SysEx7 fragmentados, la recuperación tras errores, las restricciones del origen y la interacción entre Swift y el JavaScript incluido. Usa un puerto simulado para crear una sala, transmitir, suspender, recuperar la conexión y leer el texto cifrado desde el otro extremo. **Queda probar físicamente** la detección de la S3, el cableado UART, la energía durante el bloqueo y el recorrido completo entre dos radios.
+XCTest comprueba los comandos USB MIDI, el límite de 96 bytes de respuesta, el armado de mensajes SysEx7 fragmentados, la recuperación tras errores, las restricciones del origen y la interacción entre Swift y el JavaScript incluido. Usa un puerto simulado para crear una sala, transmitir, suspender, recuperar la conexión, leer el texto cifrado desde el otro extremo, abrir Dispositivos y consultar el mando. **Queda probar físicamente** la detección de la S3, el cableado UART, la energía durante el bloqueo y el recorrido completo entre dos radios.
 
 ## Implementación local
 
-- El empaquetador reúne la interfaz y ocho módulos de JavaScript en un solo HTML. WKWebView lo abre desde el paquete con [loadHTMLString](https://developer.apple.com/documentation/webkit/wkwebview/loadhtmlstring%28_%3Abaseurl%3A%29). El origen estable `https://loraphone.invalid/index.html` permite usar Web Crypto e IndexedDB. No se hace una solicitud a ese dominio.
+- El empaquetador genera dos documentos HTML independientes, uno para el chat y otro para Dispositivos. WKWebView abre cada uno desde el paquete con [loadHTMLString](https://developer.apple.com/documentation/webkit/wkwebview/loadhtmlstring%28_%3Abaseurl%3A%29). El origen estable `https://loraphone.invalid` permite usar Web Crypto e IndexedDB. No se hace una solicitud a ese dominio.
 - El [almacenamiento persistente de WebKit](https://developer.apple.com/documentation/webkit/wkwebsitedatastore) contiene la clave no extraíble y su huella. El historial de mensajes descifrados se mantiene en memoria. Una cubierta oculta la conversación en el selector de apps.
-- La política de contenido admite el hash exacto del script local y bloquea las conexiones de red. La navegación y el puente `LoRaNative` aceptan únicamente la página local en el marco principal. Un comando tiene un identificador y una operación entre `open`, `resume`, `write` y `close`.
-- El [puerto de Core MIDI](https://developer.apple.com/documentation/coremidi/midiinputportcreatewithprotocol%28_%3A_%3A_%3A_%3A_%3A%29) usa MIDI 1.0, grupo 0 y SysEx7. La trama comienza en `F0 7D 4C 50` y termina en `F7`. El adaptador añade el salto de línea al enviarla a la C3. Sólo se aceptan los comandos de [mensajería del adaptador](../adapter/README.md#protocol).
+- La política de contenido admite el hash exacto del script de cada página y bloquea las conexiones de red. La navegación y el puente `LoRaNative` aceptan únicamente las dos páginas locales en el marco principal. Un comando tiene un identificador y una operación entre `open`, `resume`, `write` y `close`.
+- El [puerto de Core MIDI](https://developer.apple.com/documentation/coremidi/midiinputportcreatewithprotocol%28_%3A_%3A_%3A_%3A_%3A%29) usa MIDI 1.0, grupo 0 y SysEx7. La trama comienza en `F0 7D 4C 50` y termina en `F7`. El adaptador añade el salto de línea al enviarla a la C3. Sólo se aceptan los [comandos de mensajería y consultas de dispositivos](../adapter/README.md#protocol). La configuración de placas se hace en el navegador.

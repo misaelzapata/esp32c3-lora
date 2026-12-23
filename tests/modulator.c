@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "lora_modulator.h"
+#include "device_mesh.h"
 
 #define PACKETS   40
 #define RECORDING 32700
@@ -69,7 +70,8 @@ int main(void) {
             } else
                 lora_modulate(data, inverted, sent);
             if (!check_plan(data, inverted, 0x12) || !check_plan(data, inverted, 0x34) ||
-                !check_plan(data, inverted, 0x45) || !check_plan(data, inverted, 0x56)) return 2;
+                !check_plan(data, inverted, 0x45) || !check_plan(data, inverted, 0x56) ||
+                !check_plan(data, inverted, ND_SYNC)) return 2;
             record();
             const iq_piece_t piece = {words, RECORDING};
             unsigned peak;

@@ -5,7 +5,7 @@ final class PhoneController: UIViewController, WKNavigationDelegate {
     let web: WKWebView
     private let bridge: NativeBridge
     private var loading: URL?
-    private var document: String?
+    private var documents: [String: String] = [:]
     private let cover = UIView()
 
     init(radio: RadioPort = MIDIRadio(), store: WKWebsiteDataStore = .default()) {
@@ -37,10 +37,12 @@ final class PhoneController: UIViewController, WKNavigationDelegate {
         cover.isHidden = true
         view.addSubview(cover)
 
-        guard let file = Bundle.main.url(forResource: "LoRaPhone", withExtension: "html"),
-              let html = try? String(contentsOf: file, encoding: .utf8) else { showFailure(); return }
-        document = html
-        // The document also has a script hash and an allowlist CSP. Deny network subresources at WebKit level.
+        for (path, name) in LocalSite.resources {
+            guard let file = Bundle.main.url(forResource: name, withExtension: "html"),
+                  let html = try? String(contentsOf: file, encoding: .utf8) else { showFailure(); return }
+            documents[path] = html
+        }
+        // Both bundled documents pin their scripts. Also deny network subresources at WebKit level.
         let rules = #"[{"trigger":{"url-filter":"^https?://","resource-type":["image","style-sheet","script","font","media","raw","svg-document","popup","ping","websocket","other"]},"action":{"type":"block"}}]"#
         WKContentRuleListStore.default().compileContentRuleList(forIdentifier: "LoRaPhone.Local.1",
                                                                 encodedContentRuleList: rules) { [weak self] list, _ in
@@ -52,7 +54,7 @@ final class PhoneController: UIViewController, WKNavigationDelegate {
     }
 
     func loadPage(_ url: URL = LocalSite.home) {
-        guard let document, LocalSite.allows(url) else { return }
+        guard LocalSite.allows(url), let document = documents[url.path] else { return }
         bridge.reset()
         loading = url
         web.loadHTMLString(document, baseURL: url)
@@ -90,7 +92,7 @@ final class PhoneController: UIViewController, WKNavigationDelegate {
             decisionHandler(.allow)
         } else {
             decisionHandler(.cancel)
-            // An internal demo link loads the same bundled document with a different query.
+            // Local links load the corresponding embedded document without a network fetch.
             if action.navigationType == .linkActivated, action.sourceFrame.isMainFrame, bridge.active {
                 loadPage(url)
             }

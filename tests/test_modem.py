@@ -31,8 +31,22 @@ class ModemTest(unittest.TestCase):
         cls.peer = compile_program("peer")
         cls.inbox = compile_program("inbox")
 
-    def test_320_ramp_plans_and_80_full_decodes(self):
+    def test_400_ramp_plans_and_80_full_decodes(self):
         self.assertEqual(run(self.modulator).split(), ["40", "40"])
+
+    def test_private_device_sync_and_chat_separation(self):
+        for offset in (-81000, 0, 81000):
+            self.assertEqual(run(self.peer, "@device", "device", 0, offset), "ND match\n")
+        for source in ("message", "ping", "echo", "quiet", "changing"):
+            self.assertEqual(run(self.peer, "@device", source, 0, 12000), "")
+        self.assertNotIn("LORADATA", run(self.peer, "LORARX 130", "device", 0, 81000))
+        self.assertNotIn("TX ", run(self.peer, "LORAECHO 150", "device", 0, 0))
+
+    def test_private_device_stream_with_one_missing_fragment(self):
+        for missing, lead, offset in [(11, 137, 0), (0, 70000, -81000), (5, 5000, 81000), (9, 130000, 15000)]:
+            with self.subTest(missing=missing, lead=lead, offset=offset):
+                self.assertEqual(run(self.peer, "@stream", "device", 0, offset, missing, lead),
+                                 f"ND matched {missing}\n")
 
     def test_peer_acquires_then_reads_two_full_copies(self):
         for inv in (0, 1):

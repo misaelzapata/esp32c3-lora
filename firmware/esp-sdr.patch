@@ -1,6 +1,6 @@
 --- a/main/targets/esp32c3/receiver.c
 +++ b/main/targets/esp32c3/receiver.c
-@@ -153,6 +153,14 @@
+@@ -153,6 +153,15 @@
  }
  
  #include "ring_probe.h"
@@ -9,16 +9,19 @@
 +#include "peer_rx.h"
 +#include "lora_playback.h"
 +#include "lora_peer.h"
++#include "device_radio.h"
 +#ifdef C3_SF5_TEST
 +#include "bench.h"
 +#endif
  
  static bool capture(unsigned n, unsigned divider, unsigned format) {
      unsigned elapsed;
-@@ -170,6 +178,10 @@
+@@ -169,7 +178,11 @@
+ 
  static void handle_command(char *line) {
      if (burst_version_command(line)) return;
-     if (burst_gpio_command(line)) return;
+-    if (burst_gpio_command(line)) return;
++    if (nd_command(line)) return;
 +    if (lora_peer_command(line)) return;
 +#ifdef C3_SF5_TEST
 +    if (css5_command(line)) return;
@@ -26,7 +29,16 @@
  #ifdef RING_PROBE
      if (ring_probe_command(line)) return;
  #endif
-@@ -206,12 +218,7 @@
+@@ -180,7 +193,7 @@
+     unsigned n;
+     char extra;
+     if (!strcmp(line, "CAPS")) {
+-        reply("CAPS VERSION GPIO SPEC SPECN SPECCAPS SPECSTAT DCT UARTBAUD RXLIMITS SERIALLEASE "
++        reply("CAPS VERSION ND SPEC SPECN SPECCAPS SPECSTAT DCT UARTBAUD RXLIMITS SERIALLEASE "
+ #if CONFIG_ESP_SDR_UART_ENABLED
+               "DUALSERIAL "
+ #endif
+@@ -206,12 +219,7 @@
  
  void app_main(void) {
      esp_log_level_set("*", ESP_LOG_NONE);
@@ -40,16 +52,28 @@
      usb_serial_jtag_driver_config_t usb = {.tx_buffer_size = 8192, .rx_buffer_size = 8192};
      ESP_ERROR_CHECK(usb_serial_jtag_driver_install(&usb));
      ESP_ERROR_CHECK(esp_event_loop_create_default());
-@@ -229,5 +236,5 @@
+@@ -229,5 +237,6 @@
      (void)usb_serial_jtag_wait_tx_done(pdMS_TO_TICKS(100));
      ESP_ERROR_CHECK(usb_serial_jtag_driver_uninstall());
      burst_serial_init();
 -    burst_serial_serve(handle_command);
-+    burst_serial_serve_idle(handle_command, lora_peer_idle);
- }
+-}
++    nd_init();
++    burst_serial_serve_idle(handle_command, nd_idle);
++}
 --- a/main/common/burst_serial.c
 +++ b/main/common/burst_serial.c
-@@ -121,6 +121,17 @@
+@@ -95,7 +95,9 @@
+     ESP_ERROR_CHECK(uart_driver_install(UART_NUM_0, 8192, 0, 0, NULL, 0));
+     ESP_ERROR_CHECK(uart_flush_input(UART_NUM_0));
+ #endif
++#if !CONFIG_IDF_TARGET_ESP32C3
+     burst_gpio_init();
++#endif
+ }
+ 
+ burst_serial_port_t burst_serial_port(void) {
+@@ -121,6 +123,17 @@
      return 0;
  #endif
  }
@@ -67,7 +91,23 @@
  
  bool burst_serial_stop_requested(void) {
      char c;
-@@ -248,6 +259,10 @@
+@@ -146,6 +159,7 @@
+             if (read_port(port, &ch, 1) != 1) break;
+             input[port].last_byte = now;
+             if (ch == '\r') continue;
++            if (!ch) { input[port].overflow = true; continue; }
+             if (ch != '\n') {
+                 if (input[port].used < COMMAND_SIZE - 1)
+                     input[port].line[input[port].used++] = ch;
+@@ -162,6 +176,7 @@
+             next_port = (port + 1) % BURST_SERIAL_COUNT;
+             if (overflow || used >= capacity) return -1;
+             memcpy(line, input[port].line, used);
++            memset(input[port].line, 0, used);
+             line[used] = '\0';
+             if (baud_command(line)) return 0;
+             return 1;
+@@ -248,6 +263,10 @@
  }
  
  void burst_serial_serve(void (*handle)(char *line)) {
@@ -78,7 +118,7 @@
      char line[128];
      int owner = -1;
      int64_t lease_deadline = 0;
-@@ -255,6 +270,7 @@
+@@ -255,6 +274,7 @@
          if (esp_timer_get_time() >= lease_deadline) owner = -1;
          int status = burst_serial_poll_line(line, sizeof(line));
          if (!status) {
@@ -99,19 +139,29 @@
 +bool burst_serial_pending(void);
 --- a/main/CMakeLists.txt
 +++ b/main/CMakeLists.txt
-@@ -39,6 +39,10 @@
+@@ -39,6 +39,11 @@
      list(APPEND dependencies esp_driver_usb_serial_jtag)
  endif()
  
 +if(IDF_TARGET STREQUAL "esp32c3")
 +    list(APPEND sources "${target_dir}/channel_filter.c" "${target_dir}/lora_track.c" "${target_dir}/lora_modulator.c")
-+    list(APPEND dependencies esp_hal_wdt)
++    list(APPEND sources "${target_dir}/device_io.c" "${target_dir}/device_crypto.c")
++    list(APPEND dependencies esp_hal_wdt esp_adc esp_driver_i2c mbedtls)
 +endif()
  if(IDF_TARGET STREQUAL "esp32s3" OR IDF_TARGET STREQUAL "esp32c3")
      list(APPEND sources "common/rx_gain_verify.c")
  endif()
 --- a/sdkconfig.defaults.esp32c3
 +++ b/sdkconfig.defaults.esp32c3
+@@ -4,7 +4,7 @@
+ CONFIG_ESP_PHY_DEBUG=y
+ CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
+ CONFIG_ESP_CONSOLE_SECONDARY_NONE=y
+-CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192
++CONFIG_ESP_MAIN_TASK_STACK_SIZE=12288
+ CONFIG_FREERTOS_HZ=1000
+ CONFIG_COMPILER_OPTIMIZATION_PERF=y
+ CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_160=y
 @@ -24,3 +24,6 @@
  CONFIG_ESP_SDR_UART_RX_PIN=20
  

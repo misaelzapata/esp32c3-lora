@@ -7,8 +7,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: 0.1.0
-    CURRENT_PROJECT_VERSION: 1
+    MARKETING_VERSION: 0.2.0
+    CURRENT_PROJECT_VERSION: 2
     GENERATE_INFOPLIST_FILE: YES
     TARGETED_DEVICE_FAMILY: "1"
     SUPPORTS_MACCATALYST: NO
@@ -21,6 +21,8 @@ targets:
     sources:
       - path: App
       - path: Generated/LoRaPhone.html
+        buildPhase: resources
+      - path: Generated/Devices.html
         buildPhase: resources
     settings:
       base:

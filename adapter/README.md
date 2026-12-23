@@ -20,6 +20,12 @@ Use [3.3 V logic](https://docs.espressif.com/projects/esp-faq/en/latest/hardware
 
 Close other C3 clients. Its firmware can return `ERR busy` for five seconds after a USB operation. Wait for the lease to expire before querying the adapter.
 
+## Private devices / Dispositivos privados
+
+For the iPhone devices screen in LoRaPhone 0.2.0, update the S3 adapter as well as both C3s. An earlier adapter can pass chat traffic while dropping device queries. Set up each C3 in the browser over its own USB port. Select **Mando y mensajes** for the C3 wired to the S3. Choose **Relé o sensor** for the remote board and **Repetidor** for any optional forwarding board. In the app, import the private device code and connect via USB MIDI.
+
+Para usar **Dispositivos** en el iPhone, actualizá la S3 y las dos C3. Un adaptador anterior puede seguir pasando mensajes sin reconocer las consultas de dispositivos. Configurá cada C3 desde el navegador por su propio USB. En la C3 conectada a la S3 elegí **Mando y mensajes**. En la remota elegí **Relé o sensor**. Si necesitás extender el alcance, configurá otra C3 como **Repetidor**. Importá el código privado del equipo en la app y conectá por USB MIDI.
+
 ## Build and test
 
 Run these commands at the repository root. The parser tests need only a C11 compiler.
@@ -60,6 +66,13 @@ Use cable 0. At the Core MIDI boundary send one SysEx message, `F0 7D 4C 50` fol
 | `LORAPULL 00000000` | Read the oldest retained frame. Use the returned eight lowercase hex digits as the next cursor |
 | `LORAECHO 1000 0` | Listen for a ping and echo it. Duration is a decimal integer from 1 to 1200 ms without leading zeros |
 | `LORAPING 0123456789abcdef 0` | Ping with exactly 16 hex digits and listen for the reply |
+| `ND?` | Ask the attached C3 which role it has |
+| `NDQ 0 <frame>` | Request a direct exchange with a private device |
+| `NDQ 2 <frame>` | Allow a retry via up to two forwarders |
+
+The device frame is exactly 84 lowercase hex digits encoding 42 bytes. Use single spaces. A query or reply has 90 ASCII characters and occupies 32 four-byte USB MIDI events. The adapter accepts no board configuration or secret import commands.
+
+`ND?` returns `ND 1 gateway`, `ND 1 output`, `ND 1 forwarder` or `ND 1 unconfigured`. Only a gateway can perform an exchange. A device reply is `NDR <hops> <frame>` with a single hop digit from 0 through 2. The host must validate the encrypted reply before showing a value. Allow up to 25 seconds per query. `NDTIMEOUT` or `ERR node` gives no confirmation of the device state. Read the state before repeating a control action.
 
 The handshake bytes for `LORA?` are `F0 7D 4C 50 4C 4F 52 41 3F F7`. Cancellation is `F0 7D 4C 50 F7`. Wait for one operation to finish before starting another. A new command can interrupt an active C3 operation. A USB disconnect drops pending adapter data. An already started C3 operation can run to its own deadline.
 

@@ -22,10 +22,12 @@ for (const [id,part] of Object.entries(FLASH)) {
   console.log(manifest[id].sha256,part.name)
 }
 await verifyFiles(files,manifest)
-// This installer deliberately packages only the standalone LoRa messaging build.
+// This installer deliberately packages only the standalone LoRaPhone build with private devices.
 const marker = 'ESP-SDR-VERSION:'
 const offset = files.app.indexOf(marker)
 if (offset < 0 || !files.app.includes('LORA 1 SF6 812500 2441400 8') ||
+    !files.app.includes('LORAINBOX 1') || !files.app.includes('NDOK output ') ||
+    !files.app.includes('NDOK forwarder') || !files.app.includes('NDTIMEOUT') ||
     !files.app.includes('LORATX ') || !files.app.includes('LORARX ') || files.app.includes('ELRS')) {
   throw new Error('Expected the standalone LoRaPhone app')
 }

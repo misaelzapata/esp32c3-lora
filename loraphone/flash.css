@@ -66,6 +66,8 @@ select {border:1px solid #b8cec1; padding:9px; border-radius:10px; color:#254737
 .primary,.secondary {display:flex; justify-content:center; align-items:center; border-radius:13px; gap:8px; min-height:48px; padding:10px 14px; width:100%; text-align:center; font-size:15px; font-weight:615; margin-top:20px}
 .primary {color:#fff; background:var(--green)}
 .secondary {font-size:14px; background:#edf5ef; color:var(--green); margin-top:12px}
+#alternate {line-height:1.35}
+[data-state=complete] #again {margin-top:6px; background:transparent}
 .primary:not(:disabled):hover {background:#074738; text-decoration:none}
 .secondary:not(:disabled):hover {background:#dfede2; text-decoration:none}
 .small {min-height:32px; padding-inline:3px; color:var(--green); font-weight:550}

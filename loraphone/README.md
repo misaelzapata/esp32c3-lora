@@ -2,6 +2,8 @@
 
 [English](README.en.md) · [Abrir LoRaPhone](https://misaelzapata.github.io/esp32c3-lora/) · [Preparar C3](https://misaelzapata.github.io/esp32c3-lora/flash.html) · [Demo sin radio](https://misaelzapata.github.io/esp32c3-lora/?demo=1)
 
+**¿Querés controlar una luz o leer un sensor?** Abrí [Dispositivos](https://misaelzapata.github.io/esp32c3-lora/devices.html) y seguí la [guía de relés, sensores, permisos y repetidores](../docs/dispositivos.md). Para el chat, ambas placas deben estar en **Mando y mensajes**. Las placas nuevas usan ese modo de fábrica tras instalar LoRaPhone.
+
 Necesitás **dos ESP32-C3**, una por extremo. Elegí un cliente para A y otro para B. Podés combinar teléfono, navegador y terminal. Con las placas preparadas y los clientes instalados, el enlace directo funciona sin Wi-Fi ni datos móviles.
 
 ```mermaid

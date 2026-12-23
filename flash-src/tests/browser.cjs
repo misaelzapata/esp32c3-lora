@@ -55,7 +55,8 @@ async function run() {
     })
     await page.route('**/*',r=>{
       const url = r.request().url()
-      const asset = url.slice(base.length)
+      const relative = url.slice(base.length)
+      const asset = relative.startsWith('flash.html?') ? 'flash.html' : relative
       const allowed = ['flash.html','flash-bundle.js','flash.css','mark.svg',
         'firmware/bootloader.bin','firmware/partition-table.bin','firmware/esp_sdr.bin']
       if (!url.startsWith(base) || !allowed.includes(asset) || r.request().method() !== 'GET') {
@@ -66,7 +67,7 @@ async function run() {
       if (asset === 'firmware/esp_sdr.bin' && corrupt) return r.fulfill({body:'x'})
       return r.fulfill({path:path.join(files,asset)})
     })
-    const goto = async () => page.goto(base+'flash.html')
+    const goto = async (query='') => page.goto(base+'flash.html'+query)
     const state = s => page.waitForSelector('body[data-state="'+s+'"]')
     const snap = async label => {
       await page.waitForTimeout(180)
@@ -97,8 +98,11 @@ async function run() {
     assert.equal(await page.isVisible('#connect'),false)
     corrupt = false
     mocked = true
-    await goto()
+    await goto('?next=https%3A%2F%2Fother.invalid%2F')
     await state('ready')
+    assert.equal(await page.getAttribute('#home','href'),'./index.html?usb=1')
+    assert.equal(await page.isVisible('#open'),false)
+    assert.equal(await page.isVisible('#alternate'),false)
     await page.click('#connect')
     await state('selected')
     assert.equal(await page.isDisabled('#install'),true)
@@ -112,8 +116,17 @@ async function run() {
     await page.click('#install')
     await state('complete')
     assert.deepEqual(await page.evaluate(()=>window.mockWrites[0].fileArray.map(p=>p.address)),[0x10000])
+    assert.equal(await page.getAttribute('#open','href'),'./index.html?usb=1')
+    assert.equal(await page.getAttribute('#alternate','href'),'./devices.html?setup=1')
+    assert.equal(await page.isVisible('#alternate'),true)
+    assert.match(await page.textContent('#status-detail'),/NVS/)
     await page.click('#again')
     await state('ready')
+    assert.equal(await page.isVisible('#alternate'),false)
+    await goto('?next=devices')
+    await state('ready')
+    assert.equal(await page.getAttribute('#home','href'),'./devices.html')
+    assert.equal(await page.isVisible('#open'),false)
     await page.evaluate(()=>{window.empty=true})
     await page.click('#connect')
     await state('selected')
@@ -125,6 +138,11 @@ async function run() {
     await page.click('#install')
     await state('complete')
     assert.deepEqual(await page.evaluate(()=>window.mockWrites[0].fileArray.map(p=>p.address)),[0x10000,0x8000,0])
+    assert.equal(await page.getAttribute('#open','href'),'./devices.html?setup=1')
+    assert.equal(await page.isVisible('#open'),true)
+    assert.equal(await page.getAttribute('#alternate','href'),'./index.html?usb=1')
+    assert.match(await page.textContent('#status-detail'),/arranca como mando/)
+    await snap('devices')
     await page.click('#again')
     await state('ready')
     await page.evaluate(()=>{window.locked=true})
@@ -132,8 +150,10 @@ async function run() {
     await state('error')
     assert.match(await page.textContent('#status-detail'),/Secure Boot/)
     assert.equal(await page.evaluate(()=>window.mockWrites.length),0)
+    assert.equal(await page.isVisible('#open'),false)
+    assert.equal(await page.isVisible('#alternate'),false)
     assert.deepEqual(errors,[])
-    console.log('OK production SHA checks, both chooser filters, mock backup, update, blank install and protected-device refusal')
+    console.log('OK production SHA checks, both chooser filters, mock backup, update, blank install, device setup links and protected-device refusal')
   } finally { await browser.close() }
 }
 run().catch(error=>{console.error(error);process.exitCode=1})

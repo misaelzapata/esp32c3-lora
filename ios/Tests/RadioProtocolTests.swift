@@ -2,6 +2,27 @@ import XCTest
 @testable import LoRaPhone
 
 final class RadioProtocolTests: XCTestCase {
+    private let envelope = String(repeating: "a0f1", count: 21)
+
+    func testGatewayOnlyDeviceCommands() {
+        for command in ["ND?", "NDQ 0 " + envelope, "NDQ 2 " + envelope] {
+            let bytes = RadioProtocol.encode(command + "\n")
+            XCTAssertEqual(bytes, RadioProtocol.header + Array(command.utf8) + [0xf7])
+            XCTAssertLessThanOrEqual(SysEx7.words(bytes ?? []).count, 64)
+            XCTAssertNil(RadioProtocol.encode(command))
+            XCTAssertNil(RadioProtocol.encode(command + "\r\n"))
+            XCTAssertNil(RadioProtocol.encode(command + " \n"))
+            XCTAssertNil(RadioProtocol.encode(command + "\n" + command + "\n"))
+        }
+        for command in ["NDSET G", "NDSET F", "NDSET O 010401 " + String(envelope.prefix(64)),
+                        "NDCFG " + envelope, "ND? 1", "NDQ 1 " + envelope, "NDQ 3 " + envelope,
+                        "NDQ 00 " + envelope, "NDQ 2  " + envelope, "NDQ 0 " + envelope + "f",
+                        "NDQ 2 " + String(envelope.dropFirst()), "NDQ 0 " + envelope.uppercased(),
+                        "NDR 0 " + envelope, "NDTIMEOUT"] {
+            XCTAssertNil(RadioProtocol.encode(command + "\n"))
+        }
+    }
+
     func testCommandsAreRestrictedAndIncludeExactlyOneLineFeed() {
         XCTAssertEqual(RadioProtocol.encode("LORA?\n"), [0xf0, 0x7d, 0x4c, 0x50, 0x4c, 0x4f, 0x52, 0x41, 0x3f, 0xf7])
         XCTAssertEqual(RadioProtocol.encode("\n"), [0xf0, 0x7d, 0x4c, 0x50, 0xf7])
@@ -42,6 +63,8 @@ final class RadioProtocolTests: XCTestCase {
                        [0x30167d4c, 0x504c4f52, 0x3032413f, 0x00000000])
         var decoder = SysEx7()
         for line in ["LORA 1 SF6 812500 2441400 8", "LORAINBOX 1", "LORANONE",
+                     "ND 1 gateway", "ND 1 forwarder", "ND 1 output", "ND 1 unconfigured",
+                     "NDR 0 " + envelope, "NDR 1 " + envelope, "NDR 2 " + envelope, "NDTIMEOUT", "ERR node",
                      "LORABUF 00000001 0011223344556677", "LORAREADY", "LORADATA 00001111AAAA2222",
                      "TXFIXEND 32 cycles 532484 for 13312", "LORAEND 8 2 2 0", "ERR command"] {
             let data = words(line)
@@ -57,6 +80,9 @@ final class RadioProtocolTests: XCTestCase {
     func testMalformedDroppedAndDecoderRecovers() {
         var decoder = SysEx7()
         for bad in ["LORA?", "LORADATA 123", "LORAINBOX 0", "LORAEND 01 1 1 1", "LORANONE\n",
+                    "ND 1 gateway key", "ND 2 gateway", "ND?", "NDCFG", "NDQ 0 " + envelope,
+                    "NDR 3 " + envelope, "NDR 2 " + String(envelope.dropFirst()), "NDR 1 " + envelope.uppercased(),
+                    "ERR node details", "NDTIMEOUT 2",
                     "TXFIXEND 33 cycles 0 for 13312", "LORABUF 00000000 1234567890abcdef",
                     "LORABUF 00000001 ABCDEFabcdef1234", "LORAEND 4294967296 0 0 0", "ERR other"] {
             XCTAssertEqual(decoder.consume(words(bad), at: 0), [], bad)
@@ -76,12 +102,17 @@ final class RadioProtocolTests: XCTestCase {
 
     func testLocalOriginAndMainFrameOnly() {
         XCTAssertTrue(LocalSite.allows(LocalSite.home))
+        XCTAssertTrue(LocalSite.allows(LocalSite.devices))
+        XCTAssertTrue(LocalSite.trusted(main: true, scheme: "https", domain: LocalSite.host, port: 443,
+                                        url: LocalSite.devices))
         XCTAssertTrue(LocalSite.allows(URL(string: "https://loraphone.invalid/index.html?side=B&demo=1")))
         for url in ["http://loraphone.invalid/index.html", "https://other.invalid/index.html",
                     "https://loraphone.invalid/index.html?side=B&side=A", "https://loraphone.invalid/index.html?token=1",
                     "https://loraphone.invalid:9000/index.html", "https://loraphone.invalid/index.html#fragment",
                     "https://u@loraphone.invalid/index.html", "https://loraphone.invalid/flash.html",
-                    "file:///index.html", "data:text/html,hi"] {
+                    "https://loraphone.invalid/devices.html?token=secret", "https://loraphone.invalid/devices.html?side=B",
+                    "https://loraphone.invalid/devices.html#key", "https://loraphone.invalid/device-crypto.js",
+                    "https://loraphone.invalid/%64evices.html", "file:///index.html", "data:text/html,hi"] {
             XCTAssertFalse(LocalSite.allows(URL(string: url)), url)
         }
         XCTAssertFalse(LocalSite.trusted(main: false, scheme: "https", domain: LocalSite.host, port: 0, url: LocalSite.home))

@@ -7,6 +7,16 @@ const text = (id,value) => { el(id).textContent = value }
 const kib = bytes => (bytes/1024).toFixed(1).replace('.',',')+' KiB'
 
 export function mount({support,select,manifest}) {
+  // Choose between two internal destinations only. Never follow a supplied URL.
+  const devices = new URLSearchParams(location.search).get('next') === 'devices'
+  if (devices) {
+    el('home').setAttribute('href','./devices.html')
+    text('home-label','Dispositivos')
+    el('open').setAttribute('href','./devices.html?setup=1')
+    text('open','Configurar por USB')
+    el('alternate').setAttribute('href','./index.html?usb=1')
+    text('alternate','Abrir mensajes')
+  }
   let state = 'loading'
   let files, loader, installer, board, download
   let writing = false
@@ -27,6 +37,7 @@ export function mount({support,select,manifest}) {
     show('selection',selected || state === 'saving')
     show('again',state === 'error' || complete)
     show('open',complete)
+    show('alternate',complete)
     show('bar',busy)
     el('confirm').disabled = !selected
     el('install').disabled = !selected || !el('confirm').checked
@@ -115,7 +126,7 @@ export function mount({support,select,manifest}) {
     try {
       files = await loadFiles(manifest)
       text('integrity','SHA-256 verificado')
-      status('Firmware verificado','Conectá una sola C3 por USB y cerrá los programas que usen el puerto. Al elegirla se reinicia para revisar su memoria.','ok')
+      status('Firmware verificado','Desconectá las cargas, conectá una sola C3 por USB y cerrá los programas que usen el puerto. Al elegirla se reinicia para revisar su memoria.','ok')
       update('ready')
     } catch (error) { await failure(error) }
   }
@@ -138,8 +149,8 @@ export function mount({support,select,manifest}) {
         'La tabla de fábrica es compatible. Solo se reemplazará la aplicación en 0x10000.','ok')
       show('backup',!initial)
       text('confirm-label', initial ?
-        'Quiero instalar el cargador, la tabla y LoRaPhone en esta C3 vacía.' :
-        'Confirmo que quiero reemplazar la aplicación actual por LoRaPhone.')
+        'Desconecté las cargas y quiero instalar el cargador, la tabla y LoRaPhone en esta C3 vacía.' :
+        'Desconecté las cargas y quiero reemplazar la aplicación actual por LoRaPhone.')
       text('install', initial ? 'Instalar en placa vacía' : 'Actualizar aplicación')
       el('confirm').checked = false
       update('selected')
@@ -185,9 +196,11 @@ export function mount({support,select,manifest}) {
       progress('Reiniciando la C3')
       const reset = await release(true)
       writing = false
-      status('Instalación verificada',reset ?
-        'Los datos de la placa coinciden con el firmware. Abrí LoRaPhone y elegí el puerto USB.' :
-        'La lectura final coincide. Desconectá y reconectá el USB antes de abrir LoRaPhone.','ok')
+      const next = devices ? 'Elegí la función de la placa en Configurar por USB.' :
+        'Abrí el chat o configurá la función de la placa.'
+      const restart = reset ? '' : 'Desconectá y reconectá el USB. '
+      status('Instalación verificada',restart +
+        'Se conservó la configuración guardada en NVS. Una C3 nueva arranca como mando. ' + next,'ok')
       text('again','Preparar otra placa')
       update('complete')
     } catch (error) { await failure(error) }

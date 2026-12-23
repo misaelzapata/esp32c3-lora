@@ -58,7 +58,7 @@ public final class MainActivity extends Activity {
     private final class OfflineClient extends WebViewClient {
         @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
             return !request.isForMainFrame() || !"GET".equals(request.getMethod())
-                    || !"index.html".equals(LocalSite.asset(request.getUrl().toString()));
+                    || !LocalSite.page(LocalSite.asset(request.getUrl().toString()));
         }
 
         @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap icon) {
@@ -68,7 +68,7 @@ public final class MainActivity extends Activity {
         @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
             String name = LocalSite.asset(request.getUrl().toString());
             if (name != null && "GET".equals(request.getMethod())
-                    && (!request.isForMainFrame() || name.equals("index.html"))) {
+                    && request.isForMainFrame() == LocalSite.page(name)) {
                 Map<String, String> headers = new HashMap<>();
                 headers.put("Content-Security-Policy", LocalSite.CSP);
                 headers.put("X-Content-Type-Options", "nosniff");

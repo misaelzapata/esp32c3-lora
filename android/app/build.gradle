@@ -10,8 +10,8 @@ android {
         applicationId = 'org.loraphone.app'
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = '0.1.0'
+        versionCode = 2
+        versionName = '0.2.0'
     }
     buildTypes.configureEach {
         vcsInfo.include = false
@@ -34,7 +34,8 @@ dependencies {
 def phoneDir = rootProject.file('../loraphone')
 def webAssets = [
     'index.html', 'style.css', 'app.js', 'link.js', 'room.js', 'setup.js', 'portable.js',
-    'direct.js', 'serial.js', 'wire.js', 'mark.svg', 'icon-192.png', 'icon-512.png'
+    'direct.js', 'serial.js', 'wire.js', 'mark.svg', 'icon-192.png', 'icon-512.png',
+    'devices.html', 'devices.css', 'devices.js', 'device-api.js', 'device-crypto.js'
 ]
 def webOut = layout.buildDirectory.dir('generated/phone')
 def stagePhoneAssets = tasks.register('stagePhoneAssets', Sync) {
@@ -48,11 +49,15 @@ def stagePhoneAssets = tasks.register('stagePhoneAssets', Sync) {
         if (missing) throw new GradleException("Missing LoRaPhone client files in ../loraphone: ${missing}")
     }
     doLast {
-        def page = new File(webOut.get().asFile, 'index.html')
-        String html = page.getText('UTF-8')
-        html = html.replaceAll(/<link rel="manifest"[^>]*>/, '')
-        html = html.replaceAll(/(?s)<a href="\.\/flash\.html"[^>]*>.*?<\/a>/, '')
-        page.setText(html, 'UTF-8')
+        ['index.html', 'devices.html'].each { name ->
+            def page = new File(webOut.get().asFile, name)
+            String html = page.getText('UTF-8')
+            html = html.replaceAll(/<link rel="manifest"[^>]*>/, '')
+            html = html.replaceAll(/(?s)<a href="\.\/flash\.html"[^>]*>.*?<\/a>/, '')
+            // Keep #install available to the devices UI, with no link to the browser installer.
+            html = html.replaceAll(/ href="\.\/flash\.html\?next=devices"/, '')
+            page.setText(html, 'UTF-8')
+        }
     }
 }
 android.sourceSets.main.assets.srcDir(webOut.get().asFile)

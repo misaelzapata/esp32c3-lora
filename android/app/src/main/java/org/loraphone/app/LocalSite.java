@@ -1,6 +1,8 @@
 package org.loraphone.app;
 
 import java.net.URI;
+import java.util.HashSet;
+import java.util.Set;
 
 /** No network, file or content URLs can supply a page or script to the USB-enabled view. */
 final class LocalSite {
@@ -11,13 +13,29 @@ final class LocalSite {
 
     private LocalSite() {}
 
+    static boolean page(String name) {
+        return "index.html".equals(name) || "devices.html".equals(name);
+    }
+
+    private static boolean chatQuery(String query) {
+        Set<String> keys = new HashSet<>();
+        for (String item : query.split("&", -1)) {
+            if (!("usb=1".equals(item) || "demo=1".equals(item) ||
+                    "side=A".equals(item) || "side=B".equals(item))) return false;
+            if (!keys.add(item.substring(0, item.indexOf('=')))) return false;
+        }
+        return true;
+    }
+
     static String asset(String address) {
         try {
             URI uri = URI.create(address);
             if (!"https".equals(uri.getScheme()) || !HOST.equals(uri.getRawAuthority())) return null;
             String path = uri.getRawPath();
-            if (path == null || !path.startsWith("/")) return null;
+            if (path == null || !path.startsWith("/") || uri.getRawFragment() != null) return null;
             String name = path.substring(1);
+            String query = uri.getRawQuery();
+            if (query != null && (!name.equals("index.html") || !chatQuery(query))) return null;
             return mime(name) == null ? null : name;
         } catch (IllegalArgumentException ignored) {
             return null;
@@ -26,10 +44,11 @@ final class LocalSite {
 
     static String mime(String name) {
         return switch (name) {
-            case "index.html" -> "text/html";
+            case "index.html", "devices.html" -> "text/html";
             case "app.js", "link.js", "room.js", "setup.js", "portable.js",
-                    "direct.js", "serial.js", "wire.js" -> "text/javascript";
-            case "style.css" -> "text/css";
+                    "direct.js", "serial.js", "wire.js", "devices.js", "device-api.js",
+                    "device-crypto.js" -> "text/javascript";
+            case "style.css", "devices.css" -> "text/css";
             case "mark.svg" -> "image/svg+xml";
             case "icon-192.png", "icon-512.png" -> "image/png";
             default -> null;

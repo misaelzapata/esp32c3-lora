@@ -2,6 +2,8 @@
 
 [Español](README.md) · [Open LoRaPhone](https://misaelzapata.github.io/esp32c3-lora/) · [Prepare a C3](https://misaelzapata.github.io/esp32c3-lora/flash.html) · [Try a demo without radios](https://misaelzapata.github.io/esp32c3-lora/?demo=1)
 
+**To control a light or read a sensor**, open [Devices](https://misaelzapata.github.io/esp32c3-lora/devices.html) and follow the [relay, sensor, permissions and repeater guide](../docs/devices.md). Chat requires both boards in **Mando y mensajes** mode, the default for new LoRaPhone installations.
+
 You need **two ESP32-C3 boards**, one at each end. Pick a client for A and another for B. You can mix phones, browsers and terminals. Once the boards and clients are ready, the direct link works without Wi-Fi or mobile data. This guide quotes the Spanish labels you will see on screen.
 
 ```mermaid

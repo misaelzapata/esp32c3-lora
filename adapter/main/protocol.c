@@ -31,6 +31,12 @@ static bool number(const char **cursor, uint32_t max) {
 
 static bool command(const char *line) {
     if (!*line || !strcmp(line, "LORA?") || !strcmp(line, "LORAINBOX?")) return true;
+    /* No device configuration crosses the phone bridge. The only payload
+     * here is the gateway's fixed-size, opaque 42-byte envelope. */
+    if (!strcmp(line, "ND?")) return true;
+    if (!strncmp(line, "NDQ ", 4))
+        return (line[4] == '0' || line[4] == '2') && line[5] == ' ' &&
+               hexadecimal(line + 6, 84, true) && !line[90];
     if (!strncmp(line, "LORAPULL ", 9))
         return hexadecimal(line + 9, 8, true) && !line[17];
     if (!strncmp(line, "LORAPING ", 9))
@@ -41,6 +47,12 @@ static bool command(const char *line) {
 }
 
 static bool response(const char *line) {
+    if (!strcmp(line, "ND 1 gateway") || !strcmp(line, "ND 1 output") ||
+        !strcmp(line, "ND 1 forwarder") || !strcmp(line, "ND 1 unconfigured") ||
+        !strcmp(line, "NDTIMEOUT") || !strcmp(line, "ERR node")) return true;
+    if (!strncmp(line, "NDR ", 4))
+        return line[4] >= '0' && line[4] <= '2' && line[5] == ' ' &&
+               hexadecimal(line + 6, 84, true) && !line[90];
     if (!strcmp(line, "LORA 1 SF6 812500 2441400 8") || !strcmp(line, "LORAREADY")) return true;
     if (!strcmp(line, "LORAINBOX 1") || !strcmp(line, "LORANONE")) return true;
     if (!strncmp(line, "LORABUF ", 8))

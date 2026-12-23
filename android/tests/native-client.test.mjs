@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { setTimeout as wait } from 'node:timers/promises';
 import { Direct } from '../../loraphone/direct.js';
+import { Serial } from '../../loraphone/serial.js';
 import { createCode, CryptoBox } from '../../loraphone/room.js';
 import { encode, fromHex, hex, Receiver } from '../../loraphone/wire.js';
 
@@ -13,6 +14,45 @@ async function until(check) {
     await wait(15);
   }
 }
+
+test('native gateway sends only framed requests, preserves 90-byte replies and waits for the radio', async () => {
+  const payload = 'b3c5'.repeat(21);
+  const writes = [];
+  const replies = new Map([
+    ['LORA?\n', 'LORA 1 SF6 812500 2441400 8'],
+    ['ND?\n', 'ND 1 gateway'],
+    ['NDQ 0 ' + payload + '\n', 'NDTIMEOUT'],
+    ['NDQ 2 ' + payload + '\n', 'NDR 1 ' + 'a0d7'.repeat(21)],
+  ]);
+  globalThis.LoRaDroid = {
+    postMessage(json) {
+      const { id, line } = JSON.parse(json);
+      const emit = globalThis.loraNativeEvent;
+      queueMicrotask(() => emit({ id, ok: true }));
+      if (line) writes.push(line);
+      // Radio work can outlast the 2 s used to confirm the USB write.
+      if (replies.has(line)) setTimeout(() => emit({ line: replies.get(line) }), line.startsWith('NDQ 2') ? 2250 : 1);
+    },
+  };
+  const port = new Serial();
+  try {
+    await port.open();
+    for (const [request, response] of [...replies].slice(1)) {
+      await port.write(request.slice(0, -1));
+      assert.equal(await port.read(25000), response);
+    }
+    for (const denied of ['NDSET G', 'NDSET F', 'NDSET O 010401 ' + payload.slice(0, 64),
+      'NDQ 1 ' + payload, 'NDQ 2 ' + payload.toUpperCase(),
+      'NDQ 2 ' + payload.slice(1), 'ND?\nLORA?']) {
+      await assert.rejects(port.write(denied));
+      if (denied.startsWith('NDSET ')) await assert.rejects(port.configureDevice(denied));
+    }
+    assert.deepEqual(writes, ['\n', ...replies.keys()]);
+  } finally {
+    await port.close();
+    delete globalThis.LoRaDroid;
+  }
+});
 
 test('open, LF commands, encrypted payloads in both directions, disconnect and close', async () => {
   const room = await CryptoBox.fromCode(await createCode());

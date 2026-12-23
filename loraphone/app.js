@@ -25,6 +25,7 @@ const scroll = byId('scroller');
 const dialog = byId('link-details');
 const sideButtons = document.querySelectorAll('[data-side]');
 const connectButtons = document.querySelectorAll('.connect-direct');
+const navigation = document.querySelectorAll('a[href]');
 const drafts = { A: '', B: '' };
 const clock = new Intl.DateTimeFormat('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false });
 const date = new Intl.DateTimeFormat('es-AR', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -119,6 +120,12 @@ function renderLink() {
   const lost = !state?.connected || error;
   const toolbarUSB = direct && directSupported && room && (state?.connected || messages.length);
   byId('radio-tools').classList.toggle('usb-active', Boolean(toolbarUSB));
+  const busy = linking || inProgress();
+  for (const link of navigation) {
+    link.inert = busy;
+    if (busy) link.setAttribute('aria-disabled', 'true');
+    else link.removeAttribute('aria-disabled');
+  }
   byId('standby-note').hidden = !direct || !state?.connected;
   set(byId('standby-note'), standby() ? standbyCopy : activeCopy);
   for (const badge of document.querySelectorAll('[data-board]')) {
@@ -476,6 +483,13 @@ function setup() {
   }
   byId('http-note').hidden = demo || direct || window.isSecureContext;
   byId('offline').addEventListener('click', () => dialog.showModal());
+  const guardLink = event => {
+    if (linking || inProgress()) event.preventDefault();
+  };
+  for (const link of navigation) {
+    link.addEventListener('click', guardLink);
+    link.addEventListener('auxclick', guardLink);
+  }
   if (demo) {
     set(byId('devices-heading'), 'Placas de ejemplo');
     set(byId('toggle-demo'), 'Salir de la demo');
@@ -516,6 +530,9 @@ function setup() {
     window.addEventListener('loraphone-resume', () => { suspended = false; reconnect(); });
   }
   window.addEventListener('pageshow', event => { if (event.persisted) reconnect(); });
+  window.addEventListener('pagehide', () => {
+    if (direct && !inProgress()) disconnectDirect('navigate');
+  });
   window.addEventListener('online', () => schedule(0));
   field.addEventListener('focus', () => document.body.classList.add('editing'));
   field.addEventListener('blur', () => document.body.classList.remove('editing'));

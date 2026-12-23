@@ -29,17 +29,20 @@ if [[ "${GRADLE_OFFLINE:-0}" == 1 ]]; then flags+=(--offline); fi
 
 check_phone_assets() {
   local archive=$1 prefix=$2 name
-  local files=(index.html style.css app.js link.js room.js setup.js portable.js direct.js serial.js wire.js mark.svg icon-192.png icon-512.png)
+  local files=(index.html style.css app.js link.js room.js setup.js portable.js direct.js serial.js wire.js
+               mark.svg icon-192.png icon-512.png devices.html devices.css devices.js device-api.js device-crypto.js)
   unzip -Z1 "$archive" | grep "^${prefix}assets/" | LC_ALL=C sort >build/verification/assets.txt
   printf "${prefix}assets/%s\n" "${files[@]}" | LC_ALL=C sort | diff -u - build/verification/assets.txt
   for name in "${files[@]}"; do
     cmp "app/build/generated/phone/$name" <(unzip -p "$archive" "${prefix}assets/$name")
-    if [[ "$name" != index.html ]]; then cmp "../loraphone/$name" "app/build/generated/phone/$name"; fi
+    if [[ "$name" != *.html ]]; then cmp "../loraphone/$name" "app/build/generated/phone/$name"; fi
   done
-  if grep -Eq 'flash\.html|manifest\.webmanifest' app/build/generated/phone/index.html; then
+  if grep -Eq 'flash\.html|manifest\.webmanifest' app/build/generated/phone/{index,devices}.html; then
     printf 'Unexpected web-only entry in the native shell.\n' >&2
     exit 1
   fi
+  grep -Fq 'href="./devices.html"' app/build/generated/phone/index.html
+  grep -Fq 'href="./index.html"' app/build/generated/phone/devices.html
 }
 
 publish_local_apk() {

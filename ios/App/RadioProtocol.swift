@@ -43,14 +43,16 @@ enum RadioProtocol {
     }
 
     static func encode(_ line: String) -> [UInt8]? {
-        guard line.utf8.count <= 32, line.utf8.last == 10,
+        guard line.utf8.count <= maxPayload + 1, line.utf8.last == 10,
               line.utf8.dropLast().allSatisfy({ (32...126).contains($0) }) else { return nil }
         let ascii = line.dropLast()
         let parts = ascii.split(separator: " ", omittingEmptySubsequences: false)
         switch ascii {
-        case "", "LORA?", "LORAINBOX?": break
+        case "", "LORA?", "LORAINBOX?", "ND?": break
         default:
             switch (parts.first, parts.count) {
+            // Only gateway envelopes can be sent from the app. Board setup is USB-local in a browser.
+            case ("NDQ", 3) where (parts[1] == "0" || parts[1] == "2") && hex(parts[2], 84): break
             case ("LORAPULL", 2) where hex(parts[1], 8): break
             case ("LORAPING", 3) where hex(parts[1], 16) && parts[2] == "0": break
             case ("LORAECHO", 3) where parts[1] != "0" && number(parts[1], max: 1200) && parts[2] == "0": break
@@ -68,12 +70,14 @@ enum RadioProtocol {
         let line = String(decoding: bytes, as: UTF8.self)
         switch line {
         case "LORA 1 SF6 812500 2441400 8", "LORAREADY", "LORAINBOX 1", "LORANONE",
+             "ND 1 gateway", "ND 1 output", "ND 1 forwarder", "ND 1 unconfigured", "NDTIMEOUT", "ERR node",
              "ERR busy", "ERR stopped", "ERR args", "ERR memory", "ERR command", "ERR command_length":
             return line
         default: break
         }
         let p = line.split(separator: " ", omittingEmptySubsequences: false)
         switch (p.first, p.count) {
+        case ("NDR", 3) where number(p[1], max: 2) && hex(p[2], 84): return line
         case ("LORABUF", 3) where hex(p[1], 8) && p[1] != "00000000" && hex(p[2], 16): return line
         case ("LORADATA", 2) where hex(p[1], 16, mixed: true): return line
         case ("LORAEND", 5) where p.dropFirst().allSatisfy({ number($0) }): return line

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Regenerate the Xcode project and its single offline resource. No Apple team or personal device.
+# Regenerate the Xcode project and both offline documents. No Apple team or personal device.
 set -euo pipefail
 cd "$(dirname "$0")"
 mode=${1:-device}
@@ -24,6 +24,7 @@ if [[ "$mode" == device || "$mode" == all ]]; then
     CODE_SIGN_IDENTITY= DEVELOPMENT_TEAM= build
   product="$out/iphoneos/LoRaPhone.app"
   cmp Generated/LoRaPhone.html "$product/LoRaPhone.html"
+  cmp Generated/Devices.html "$product/Devices.html"
   [[ -f "$product/LoRaPhone" && ! -e "$product/_CodeSignature" && ! -e "$product/embedded.mobileprovision" ]]
   [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$product/Info.plist")" == org.loraphone.app ]]
   [[ "$(/usr/libexec/PlistBuddy -c 'Print :DTPlatformName' "$product/Info.plist")" == iphoneos ]]

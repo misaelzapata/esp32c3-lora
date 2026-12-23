@@ -42,6 +42,9 @@
       <symbol id="radio" viewBox="0 0 24 24">
         <circle cx="12" cy="12" r="2"/><path d="M7.76 7.76a6 6 0 0 0 0 8.48m8.48-8.48a6 6 0 0 1 0 8.48M4.93 4.93a10 10 0 0 0 0 14.14M19.07 4.93a10 10 0 0 1 0 14.14"/>
       </symbol>
+      <symbol id="controls" viewBox="0 0 24 24">
+        <path d="M5 3v8m0 5v5M12 3v3m0 5v10M19 3v10m0 5v3"/><circle cx="5" cy="13.5" r="2.5"/><circle cx="12" cy="8.5" r="2.5"/><circle cx="19" cy="15.5" r="2.5"/>
+      </symbol>
       <symbol id="lock" viewBox="0 0 24 24">
         <path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v3"/>
         <rect x="4" y="10" width="16" height="11" rx="3"/>
@@ -131,6 +134,10 @@
         </a>
         <button type="button" id="offline" aria-haspopup="dialog">Disponibilidad sin Wi-Fi</button>
         <button type="button" class="connect-direct" id="usb-control" hidden>Conectar C3</button>
+        <a href="./devices.html" id="devices-link">
+          <svg class="icon" aria-hidden="true"><use href="#controls"/></svg>
+          Dispositivos
+        </a>
         <button type="button" id="open-room" aria-haspopup="dialog" disabled>
           <svg class="icon" aria-hidden="true"><use href="#lock"/></svg>
           <span id="room-label">Vincular</span>

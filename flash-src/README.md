@@ -1,5 +1,9 @@
 # Instalador USB de LoRaPhone
 
+[Instalar y configurar una C3 nueva](https://misaelzapata.github.io/esp32c3-lora/flash.html?next=devices) · [Configurar roles y permisos](../docs/dispositivos.md) · [Board roles and permissions in English](../docs/devices.md)
+
+Una C3 nueva inicia como **Mando y mensajes**. Para conectarle un relé o sensor, o dejarla como repetidor, abrí **Configurar por USB** después de la verificación. La configuración de la placa usa BOOT solo al guardar y reemplaza la función y los permisos anteriores. Actualizar la aplicación conserva el perfil guardado en NVS.
+
 La página estática [flash.html](../loraphone/flash.html) funciona desde el mismo directorio que [LoRaPhone](../loraphone/index.html). No utiliza un CDN ni envía copias de la placa a un servidor. El navegador carga el paquete y los tres binarios locales antes de pedir el puerto.
 
 ## Uso

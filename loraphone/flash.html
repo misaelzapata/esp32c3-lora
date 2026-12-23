@@ -16,14 +16,14 @@
       <div class="brand"><img src="./mark.svg" alt="" width="34" height="34">LoRaPhone</div>
       <a id="home" href="./index.html?usb=1">
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
-        Mensajes
+        <span id="home-label">Mensajes</span>
       </a>
     </header>
     <div class="shell">
       <section class="intro">
         <div class="tag"><span></span> Instalador USB</div>
         <h1>Prepará tu <strong>ESP32-C3</strong></h1>
-        <p>Instalá el firmware de mensajería LoRa por USB. Repetí el proceso con la segunda placa para intercambiar mensajes.</p>
+        <p>Instalá LoRaPhone por USB. Cada placa puede servir de mando para mensajes y dispositivos, repetir señales o conectarse a un relé o sensor.</p>
         <svg class="board-art" viewBox="0 0 320 192" aria-hidden="true">
           <defs>
             <pattern id="dots" width="12" height="12" patternUnits="userSpaceOnUse">
@@ -102,6 +102,7 @@
           <button id="install" class="primary" disabled>Actualizar aplicación</button>
         </div>
         <a id="open" class="primary" href="./index.html?usb=1" hidden>Abrir LoRaPhone</a>
+        <a id="alternate" class="secondary" href="./devices.html?setup=1" hidden>Configurar mando, repetidor, relé o sensor</a>
         <button id="again" class="secondary" hidden>Volver a intentar</button>
         <div class="notes">
           <details>
@@ -113,6 +114,7 @@
             <summary>Qué se escribe en la placa</summary>
             <p>En una placa con la tabla compatible de fábrica, solo cambia la aplicación en <code>0x10000</code>. Podés guardar la versión anterior en un archivo local.</p>
             <p>Si las zonas de destino están vacías, se instala también el cargador en <code>0x0</code> y la tabla en <code>0x8000</code>. El instalador conserva las zonas NVS y PHY.</p>
+            <p>La función y los permisos se guardan en NVS. El respaldo de la aplicación no incluye esos datos. Guardá también el código de respaldo del equipo desde Dispositivos.</p>
           </details>
           <details>
             <summary>Archivos <span class="integrity" id="integrity"></span></summary>

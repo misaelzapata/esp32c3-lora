@@ -4,9 +4,9 @@ Two ordinary ESP32-C3 boards exchange short packets at 2.4 GHz using their built
 The boards synthesize the chirps, receive raw I/Q samples and decode messages themselves.
 There is no external LoRa transceiver. Use the terminal for raw frames or LoRaPhone for encrypted conversations.
 
-This is an experimental point-to-point modem. It uses a fixed eight-byte SF6 frame with a private
-peer protocol. It has no gateway, mesh routing or LoRaWAN support. Compatibility with Meshtastic,
-commercial radios and other ESP chips has not been demonstrated.
+The experimental modem uses eight-byte SF6 frames. Chat runs point to point. Private device
+queries and control commands can use up to two C3 repeaters. This link uses its own radio protocol.
+It cannot join Meshtastic or LoRaWAN networks.
 
 ## LoRaPhone
 
@@ -21,6 +21,23 @@ Prepare two C3 boards, give one to each endpoint, choose opposite sides A and B,
 - On a computer with two C3s, install the Python dependencies below and run `python -m tools.bridge`. Open the printed URL in two tabs and choose a different endpoint in each. The bridge handles encrypted envelopes in memory. Use only a trusted network for an explicitly bound LAN address.
 
 The web, Android, iPhone and terminal clients share the same text format. A bridge cannot join a Meshtastic network using this modem.
+
+## Private devices
+
+[Open Devices](https://misaelzapata.github.io/esp32c3-lora/devices.html) · [Install and configure a new C3](https://misaelzapata.github.io/esp32c3-lora/flash.html?next=devices) · [English guide](docs/devices.md) · [Guía en español](docs/dispositivos.md)
+
+Use a C3 as a USB controller and a second powered C3 beside a relay, dry contact, ADC input,
+SHT31, AHT20 or BH1750. One endpoint handles one function. Set its pins and polarity in the
+browser, save your private owner backup and use **Consultar** to verify the result.
+For an active-high light module, choose **Relé o sensor → Relé → GPIO 3 → Alto**.
+Check the [low-voltage wiring guide](docs/device-io.md) first.
+
+- A local list contains only devices set up or imported in that client. The owner can grant
+  four independent read or relay-control permissions and revoke them over radio.
+- The controller tries direct communication first. On a radio timeout it retries the same
+  encrypted request through up to two repeaters. Routing metadata and radio activity are visible.
+- [Protocol and test coverage](docs/device-protocol.md) explain the limits of privacy, retries,
+  local key storage, the C host and the simulated sensors and repeaters.
 
 ## Reproduce the two-board test
 
@@ -92,17 +109,26 @@ here were both C3 boards.
   ramps keep the synthesizer out of the memory banks owned by the DAC.
 - A receiver uses a preamble to schedule a later 2 ms capture. It downconverts a 16 MS/s recording
   to 2 MS/s, aligns on two reference chirps and decodes 22 interleaved, error-corrected symbols.
-- The fixed channel uses sync words 0x34 for a message, 0x45 for a ping and 0x56 for its echo.
-  Only an explicit echo request can make the receiver transmit.
+- The fixed channel uses sync words 0x34 for raw frames, 0x45 for a ping, 0x56 for its echo
+  and 0x67 for device traffic. An enabled chat inbox echoes pings. A configured endpoint
+  replies to authenticated requests. A repeater forwards device packets within the hop limit.
 - The raw terminal commands carry **unencrypted bytes**. Use non-sensitive test data.
 
 ## Build and test
+
+Python integration tests need a C11 compiler, OpenSSL development headers and Node.js 22+.
+See the [firmware host](tests/device-host/README.md) and [browser integration](tests/device-integration/README.md) for dependencies and test boundaries.
 
 ```sh
 python -m unittest -v
 node --test loraphone/tests/*.test.js
 npm ci --prefix cli
 npm test --prefix cli
+npm ci --prefix flash-src
+npm test --prefix flash-src
+# With global Playwright and Chrome
+NODE_PATH="$(npm root -g)" npm --prefix flash-src run test:browser
+NODE_PATH="$(npm root -g)" node tests/device-integration/browser.cjs
 # Enter an ESP-IDF 6.2 shell with the esp32c3 tools installed, then run
 tools/build.sh
 tools/build.sh --sf5

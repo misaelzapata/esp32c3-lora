@@ -12,9 +12,20 @@ public final class LocalSiteTest {
         assertEquals("index.html", LocalSite.asset(ORIGIN + "/index.html?side=B&usb=1"));
         for (String file : new String[]{"index.html", "app.js", "link.js", "setup.js", "room.js",
                 "direct.js", "portable.js", "wire.js", "serial.js", "style.css", "mark.svg",
-                "icon-192.png", "icon-512.png"}) {
+                "icon-192.png", "icon-512.png", "devices.html", "devices.css", "devices.js",
+                "device-api.js", "device-crypto.js"}) {
             assertEquals(file, LocalSite.asset(ORIGIN + "/" + file));
             assertNotNull(LocalSite.mime(file));
+        }
+    }
+
+    @Test public void onlyBundledChatAndDevicesArePages() {
+        assertTrue(LocalSite.page(LocalSite.asset(ORIGIN + "/devices.html")));
+        assertTrue(LocalSite.page(LocalSite.asset(ORIGIN + "/index.html?side=A&demo=1")));
+        for (String name : new String[]{"app.js", "device-api.js", "devices.js", "flash.html",
+                "index.html?side=A&side=B", "index.html?token=x", "devices.html?token=x",
+                "devices.html#hash", "devices.html?side=A", "%64evices.html", "devices.css?param=1"}) {
+            assertFalse(name, LocalSite.page(LocalSite.asset(ORIGIN + "/" + name)));
         }
     }
 

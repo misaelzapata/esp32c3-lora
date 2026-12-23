@@ -5,6 +5,8 @@
 #include <string.h>
 
 #define COUNT(x) (sizeof(x) / sizeof((x)[0]))
+#define ENVELOPE "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123"
+_Static_assert(sizeof(ENVELOPE) == 85, "expected 42 bytes");
 
 static void decode(const uint8_t *bytes, size_t count, uint32_t start, const char *expected) {
     lp_midi_t decoder = {0};
@@ -38,7 +40,8 @@ static void commands(void) {
             decode(events, 4, 0, NULL);
         }
     }
-    const char *valid[] = {"LORAINBOX?", "LORAPULL 00000000", "LORAPULL 1234abcd", "LORAPULL ffffffff",
+    const char *valid[] = {"ND?", "NDQ 0 " ENVELOPE, "NDQ 2 " ENVELOPE,
+                           "LORAINBOX?", "LORAPULL 00000000", "LORAPULL 1234abcd", "LORAPULL ffffffff",
                            "LORAECHO 1 0", "LORAECHO 1000 0", "LORAECHO 1200 0",
                            "LORAPING 0123456789aBcDeF 0", "LORAPING 0000000000000000 0"};
     for (size_t i = 0; i < COUNT(valid); ++i) {
@@ -48,7 +51,12 @@ static void commands(void) {
         assert(packets);
         decode(events, packets, 1, expected);
     }
-    const char *bad[] = {"LORAINBOX", "LORAINBOX? ", "LORAPULL 1234567", "LORAPULL 000000001",
+    const char *bad[] = {"NDSET G", "NDSET F",
+                         "NDSET O 010401 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                         "ND", "ND? ", "NDQ", "NDCFG", "NDQ 1 " ENVELOPE, "NDQ 3 " ENVELOPE,
+                         "NDQ 00 " ENVELOPE, "NDQ  2 " ENVELOPE, "NDQ 0  " ENVELOPE,
+                         "NDQ 2 " ENVELOPE "0", "NDQ 2 " ENVELOPE " ", "NDR 2 " ENVELOPE,
+                         "LORAINBOX", "LORAINBOX? ", "LORAPULL 1234567", "LORAPULL 000000001",
                          "LORAPULL 1234567F", "LORAPULL 1234567g", "LORAPULL 00000000 0", "LORA? ", " LORA?", "LORAECHO 0 0", "LORAECHO 001 0", "LORAECHO 1201 0",
                          "LORAECHO +1 0", "LORAECHO 1 1", "LORAECHO 1  0", "LORAECHO 1000",
                          "LORAECHO 4294967297 0", "LORAPING 0123456789abcdef 1", "LORAPING 0123456789abcdef",
@@ -59,6 +67,15 @@ static void commands(void) {
         size_t packets = lp_pack(bad[i], strlen(bad[i]), events);
         assert(packets);
         decode(events, packets, 1, NULL);
+    }
+    char query_line[] = "NDQ 2 " ENVELOPE;
+    for (size_t len = 1; len < strlen(query_line); ++len)
+        decode(events, lp_pack(query_line, len, events), 1, NULL);
+    for (size_t i = 6; i < strlen(query_line); ++i) {
+        char saved = query_line[i];
+        query_line[i] = 'F';
+        decode(events, lp_pack(query_line, strlen(query_line), events), 1, NULL);
+        query_line[i] = saved;
     }
     lp_midi_t decoder = {0};
     char uart[LP_MAX + 1];
@@ -102,12 +119,17 @@ static void envelope(void) {
 }
 
 static void reports(void) {
-    const char *good[] = {"LORAINBOX 1", "LORANONE", "LORABUF 00000001 00ff88990a0d3412",
+    const char *good[] = {"ND 1 gateway", "ND 1 output", "ND 1 forwarder", "ND 1 unconfigured",
+                          "NDR 0 " ENVELOPE, "NDR 1 " ENVELOPE, "NDR 2 " ENVELOPE, "NDTIMEOUT", "ERR node",
+                          "LORAINBOX 1", "LORANONE", "LORABUF 00000001 00ff88990a0d3412",
                           "LORABUF ffffffff ffffffffffffffff", "LORA 1 SF6 812500 2441400 8", "LORAREADY", "LORADATA 0000000000000000",
                           "LORADATA deadBEEF12345678", "LORAEND 0 123 2 4294967295",
                           "TXFIXEND 32 cycles 532480 for 13312", "TXFIXEND 0 cycles 0 for 13312",
                           "ERR stopped", "ERR busy", "ERR args", "ERR memory", "ERR command", "ERR command_length"};
-    const char *bad[] = {"LORAINBOX 2", "LORANONE 1", "LORABUF 00000000 0123456789abcdef",
+    const char *bad[] = {"ND 2 gateway", "ND 1 gateway 0", "ND 1 unknown", "NDTIMEOUT 2", "ERR node extra",
+                         "ND?", "NDQ 0 " ENVELOPE, "NDR 3 " ENVELOPE, "NDR 01 " ENVELOPE,
+                         "NDR 0 " ENVELOPE "0", "NDR 0 abc", "NDR 0  " ENVELOPE,
+                         "LORAINBOX 2", "LORANONE 1", "LORABUF 00000000 0123456789abcdef",
                          "LORABUF 000001 0123456789abcdef", "LORABUF 00000001 0123456789abcdeg",
                          "LORABUF ABCDEFFF 0000000000000000", "LORABUF 00000001 0123456789abcdef ",
                          "boot", "LORAREADY!", "LORA 1 SF5 812500 2441400 8", "LORADATA 00001234",
@@ -141,6 +163,6 @@ int main(void) {
     commands();
     envelope();
     reports();
-    puts("OK: USB MIDI framing, 4080 single-byte query mutations, command limits and C3 report filtering");
+    puts("OK: USB MIDI framing, 4080 single-byte query mutations, chat and device command limits, C3 report filtering");
     return 0;
 }

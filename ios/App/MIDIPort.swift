@@ -107,18 +107,23 @@ final class MIDIRadio: RadioPort {
         }
     }
 
-    func write(_ frame: [UInt8]) throws {
-        guard let pair = adapter else { throw RadioFailure.unavailable }
+    static func eventList(for frame: [UInt8]) throws -> MIDIEventList {
         let words = SysEx7.words(frame)
-        // The longest allowed command uses at most twelve words. A stack MIDIEventList holds 64.
+        // NDQ needs 32 UMP words. A stack MIDIEventList holds 64.
         guard !words.isEmpty && words.count <= 64 else { throw RadioFailure.invalid }
         var events = MIDIEventList()
-        let status = withUnsafeMutablePointer(to: &events) { list -> OSStatus in
+        withUnsafeMutablePointer(to: &events) { list in
             let first = MIDIEventListInit(list, ._1_0)
             _ = MIDIEventListAdd(list, MemoryLayout<MIDIEventList>.size, first, 0, words.count, words)
-            return MIDISendEventList(output, pair.destination, list)
         }
-        guard status == noErr else { close(); throw RadioFailure.lost }
+        guard events.numPackets == 1, events.packet.wordCount == words.count else { throw RadioFailure.invalid }
+        return events
+    }
+
+    func write(_ frame: [UInt8]) throws {
+        guard let pair = adapter else { throw RadioFailure.unavailable }
+        var events = try Self.eventList(for: frame)
+        guard MIDISendEventList(output, pair.destination, &events) == noErr else { close(); throw RadioFailure.lost }
     }
 
     func close() {

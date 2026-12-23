@@ -9,6 +9,11 @@
 #define LP_PACKET_BYTES (4u * ((LP_MAX + 5u + 2u) / 3u))
 #define LP_GAP_MS 250u
 
+/* NDQ and NDR have six characters of framing followed by 84 hex digits. */
+#if LP_MAX < 90
+#error "The adapter must carry the complete device envelope"
+#endif
+
 /* Zero-initialize both parsers. There is one USB MIDI cable, number 0. */
 typedef struct {
     uint32_t last_ms;

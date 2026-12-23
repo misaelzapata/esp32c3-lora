@@ -5,11 +5,15 @@ import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** The native bridge speaks only the two-board LoRaPhone text protocol. */
+/** Chat and encrypted gateway traffic only. Provisioning stays in the browser. */
 final class RadioProtocol {
     private static final Pattern ECHO = Pattern.compile("LORAECHO ([1-9][0-9]{0,3}) 0\\n");
     private static final Pattern PING = Pattern.compile("LORAPING [0-9a-f]{16} 0\\n");
     private static final Pattern PULL = Pattern.compile("LORAPULL [0-9a-f]{8}\\n");
+    private static final Pattern QUERY = Pattern.compile("NDQ [02] [0-9a-f]{84}\\n");
+    private static final Pattern NODE_REPLY = Pattern.compile(
+            "ND 1 (?:gateway|forwarder|output|unconfigured)|NDR [0-2] [0-9a-f]{84}|NDTIMEOUT|ERR node");
+    private static final int MAX_LINE = 96;
     static final long MAX_JS_ID = 9_007_199_254_740_991L;
 
     private RadioProtocol() {}
@@ -27,9 +31,10 @@ final class RadioProtocol {
     }
 
     static byte[] encode(String line) {
-        if (line == null || line.length() > 32) return null;
+        if (line == null || line.length() > MAX_LINE + 1) return null;
         Matcher echo = ECHO.matcher(line);
         if (line.equals("\n") || line.equals("LORA?\n") || line.equals("LORAINBOX?\n")
+                || line.equals("ND?\n") || QUERY.matcher(line).matches()
                 || PING.matcher(line).matches() || PULL.matcher(line).matches()
                 || (echo.matches() && Integer.parseInt(echo.group(1)) <= 1_200)) {
             return line.getBytes(StandardCharsets.US_ASCII);
@@ -48,14 +53,18 @@ final class RadioProtocol {
             for (int i = 0; i < count; i++) {
                 int b = bytes[i] & 255;
                 if (b == '\n') {
-                    if (!invalid && partial.length() > 0) consumer.accept(partial.toString());
+                    if (!invalid && partial.length() > 0) {
+                        String line = partial.toString();
+                        if ((!line.startsWith("ND") && !line.startsWith("ERR node"))
+                                || NODE_REPLY.matcher(line).matches()) consumer.accept(line);
+                    }
                     partial.setLength(0);
                     cr = invalid = false;
                 } else if (cr) {
                     invalid = true;
                 } else if (b == '\r') {
                     cr = true;
-                } else if (b >= 32 && b <= 126 && partial.length() < 96) {
+                } else if (b >= 32 && b <= 126 && partial.length() < MAX_LINE) {
                     if (!invalid) partial.append((char) b);
                 } else {
                     invalid = true;

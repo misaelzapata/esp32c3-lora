@@ -9,6 +9,45 @@ import java.util.List;
 import org.junit.Test;
 
 public final class RadioProtocolTest {
+    private static final String ENVELOPE = "a0f1".repeat(21);
+
+    @Test public void privateCommandsAllowOnlyGatewayTraffic() {
+        for (String cmd : List.of("ND?", "NDQ 0 " + ENVELOPE, "NDQ 2 " + ENVELOPE)) {
+            String line = cmd + "\n";
+            assertArrayEquals(line.getBytes(StandardCharsets.US_ASCII), RadioProtocol.encode(line));
+            assertNull(RadioProtocol.encode(cmd));
+            assertNull(RadioProtocol.encode(cmd + "\r\n"));
+            assertNull(RadioProtocol.encode(cmd + " \n"));
+            assertNull(RadioProtocol.encode(line + line));
+        }
+        for (String cmd : List.of("NDSET G", "NDSET F", "NDSET O 010401 " + ENVELOPE.substring(0, 64),
+                "NDCFG " + ENVELOPE, "ND? 1", "NDQ 1 " + ENVELOPE,
+                "NDQ 3 " + ENVELOPE, "NDQ 00 " + ENVELOPE, "NDQ 2  " + ENVELOPE,
+                "NDQ 0 " + ENVELOPE + "f", "NDQ 2 " + ENVELOPE.substring(1),
+                "NDQ 2 " + ENVELOPE.replace('a', 'A'), "NDR 0 " + ENVELOPE, "NDTIMEOUT")) {
+            assertNull(RadioProtocol.encode(cmd + "\n"));
+        }
+    }
+
+    @Test public void deviceRepliesSurviveSplitUsbReadsAndRejectUnknownFields() {
+        List<String> expected = List.of("ND 1 gateway", "ND 1 forwarder", "ND 1 output", "ND 1 unconfigured",
+                "NDR 0 " + ENVELOPE, "NDR 1 " + ENVELOPE, "NDR 2 " + ENVELOPE, "NDTIMEOUT", "ERR node");
+        List<String> malformed = List.of("ND 1 gateway key", "ND 2 gateway", "ND?", "NDCFG",
+                "NDQ 0 " + ENVELOPE, "NDR 3 " + ENVELOPE, "NDR 2 " + ENVELOPE.substring(1),
+                "NDR 1 " + ENVELOPE.replace('a', 'A'), "ERR node secret", "NDTIMEOUT 2");
+        byte[] source = (String.join("\n", malformed) + "\n" + String.join("\r\n", expected) + "\r\n")
+                .getBytes(StandardCharsets.US_ASCII);
+        for (int width : new int[]{1, 3, 32, 63, 64, 65, 90, 96, 128, source.length}) {
+            RadioProtocol.Lines lines = new RadioProtocol.Lines();
+            ArrayList<String> events = new ArrayList<>();
+            for (int i = 0; i < source.length; i += width) {
+                byte[] chunk = Arrays.copyOfRange(source, i, Math.min(source.length, i + width));
+                lines.push(chunk, chunk.length, events::add);
+            }
+            assertEquals("width " + width, expected, events);
+        }
+    }
+
     @Test public void acceptsOnlyNativeUsbSerialJtag() {
         assertTrue(RadioProtocol.accepts(0x303a, 0x1001));
         assertFalse(RadioProtocol.accepts(0x303a, 0x1002));
