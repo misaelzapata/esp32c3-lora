@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#f3f6ef">
+  <title>Instalar en ESP32-C3 · LoRaPhone</title>
+  <link rel="icon" type="image/svg+xml" href="./mark.svg">
+  <link rel="stylesheet" href="./flash.css">
+  <script src="./flash-bundle.js" defer></script>
+</head>
+<body data-state="loading">
+  <main>
+    <header>
+      <div class="brand"><img src="./mark.svg" alt="" width="34" height="34">LoRaPhone</div>
+      <a id="home" href="./index.html?usb=1">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+        Mensajes
+      </a>
+    </header>
+    <div class="shell">
+      <section class="intro">
+        <div class="tag"><span></span> Instalador USB</div>
+        <h1>Prepará tu <strong>ESP32-C3</strong></h1>
+        <p>Instalá el firmware de mensajería LoRa por USB. Repetí el proceso con la segunda placa para intercambiar mensajes.</p>
+        <svg class="board-art" viewBox="0 0 320 192" aria-hidden="true">
+          <defs>
+            <pattern id="dots" width="12" height="12" patternUnits="userSpaceOnUse">
+              <circle cx="1" cy="1" r=".8" fill="#b9eace" opacity=".25"/>
+            </pattern>
+            <g id="pad"><rect width="13" height="8" rx="2" fill="#e7f3d0"/><circle cx="6.5" cy="4" r="2.4" fill="#155f50"/></g>
+            <g id="pads">
+              <use href="#pad" y="0"/><use href="#pad" y="15"/><use href="#pad" y="30"/><use href="#pad" y="45"/>
+              <use href="#pad" y="60"/><use href="#pad" y="75"/><use href="#pad" y="90"/><use href="#pad" y="105"/>
+            </g>
+          </defs>
+          <rect x="0" y="0" width="320" height="192" fill="url(#dots)"/>
+          <g transform="translate(84,10) rotate(-12 72 86)">
+            <rect x="26" y="9" width="104" height="149" rx="11" fill="#043729"/>
+            <rect x="26" y="4" width="104" height="149" rx="11" fill="#13816a" stroke="#7ce3ad" stroke-width="1.7"/>
+            <g fill="none" stroke="#98ecd0" opacity=".65" stroke-width="1.7">
+              <path d="M35 26h12l13 14h24m35 16h-13L92 71m24 42-11-10V91l-8-8m-56 2h10l15-12M40 108h15l18-18m-4 47v-18h15V92M33 57h14l12 9m62 7h-10l-9 11"/>
+            </g>
+            <use href="#pads" x="25" y="21"/><use href="#pads" x="118" y="21"/>
+            <rect x="56" y="10" width="43" height="15" rx="3" fill="#daff9b"/>
+            <rect x="51" y="45" width="54" height="53" rx="5" fill="#063e36" stroke="#a9ebc8" stroke-width="5" stroke-dasharray="2.5 4"/>
+            <rect x="52" y="45" width="52" height="53" rx="5" fill="#122f2a" stroke="#082a23" stroke-width="2"/>
+            <text x="78" y="79" font-family="monospace" font-size="23" text-anchor="middle" fill="#caffab" font-weight="700">C3</text>
+            <g fill="#daf2d4"><rect x="45" y="113" width="16" height="13" rx="3"/><rect x="95" y="113" width="16" height="13" rx="3"/></g>
+            <g fill="#194a3d"><circle cx="53" cy="119.5" r="4.5"/><circle cx="103" cy="119.5" r="4.5"/></g>
+            <rect x="60" y="130" width="36" height="30" rx="4" fill="#a9cbbf"/>
+            <rect x="60" y="130" width="36" height="24" rx="4" fill="#eef7e9"/>
+            <path d="M66 154h24" stroke="#184f43" stroke-width="4" stroke-linecap="round"/>
+            <rect x="75" y="106" width="7" height="7" rx="1" fill="#dafe97"/>
+          </g>
+          <g fill="none" stroke="#cfff8d" stroke-width="3.5" stroke-linecap="round">
+            <path d="M213 58q22 17 0 34m12-47q38 30 0 60m14-73q55 43 0 86"/>
+            <path d="M82 107q-19-14 0-29m-11-12q-34 26 0 53" opacity=".65"/>
+          </g>
+        </svg>
+        <div class="version">LoRa · SF6 · 2,4 GHz <span id="release-date"></span></div>
+      </section>
+      <section class="task">
+        <ol class="steps" aria-label="Pasos">
+          <li data-step="1" aria-current="step">Conectar</li>
+          <li data-step="2">Instalar</li>
+          <li data-step="3">Verificar</li>
+        </ol>
+        <div id="status" role="status">
+          <div class="status-row"><h2 id="status-title">Preparando el instalador</h2><span id="percentage"></span></div>
+          <p id="status-detail">Esperá mientras se comprueban los archivos.</p>
+          <progress id="bar" max="1" aria-label="Progreso"></progress>
+        </div>
+        <noscript>Activá JavaScript para verificar el firmware y elegir una placa.</noscript>
+        <div id="choose" hidden>
+          <label id="connection-label" for="connection">Conexión
+            <select id="connection">
+              <option value="serial">Web Serial</option>
+              <option value="usb">WebUSB · Android</option>
+            </select>
+          </label>
+          <p id="usb-info" class="hint" hidden>En Android, WebUSB requiere acceso a la interfaz USB CDC de la C3 y un cable OTG. La compatibilidad depende del dispositivo.</p>
+          <button class="primary" id="connect" disabled>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V4m-3 3 3-3 3 3M6 10v4l6 3m6-8v3l-6 3"/><circle cx="12" cy="20" r="2"/><circle cx="6" cy="9" r="1.2"/><rect x="17" y="6" width="2" height="2"/></svg>
+            Elegir placa USB
+          </button>
+        </div>
+        <div id="selection" hidden>
+          <div class="device"><strong id="board"></strong><button id="release" class="small">Desconectar</button></div>
+          <div id="backup">
+            <button class="secondary" id="save">Preparar copia de la aplicación</button>
+            <div id="backup-file" hidden>
+              <a id="download" class="secondary">Descargar respaldo · 1 MiB</a>
+              <code id="backup-sha"></code>
+            </div>
+          </div>
+          <label class="consent">
+            <input type="checkbox" id="confirm" autocomplete="off" disabled>
+            <span id="confirm-label"></span>
+          </label>
+          <button id="install" class="primary" disabled>Actualizar aplicación</button>
+        </div>
+        <a id="open" class="primary" href="./index.html?usb=1" hidden>Abrir LoRaPhone</a>
+        <button id="again" class="secondary" hidden>Volver a intentar</button>
+        <div class="notes">
+          <details>
+            <summary>Placas compatibles</summary>
+            <p>ESP32-C3 con USB nativo de Espressif y al menos 2 MB de flash. Usá un cable de datos. Si no conecta, mantené BOOT, pulsá RESET y soltá BOOT antes de reintentar.</p>
+            <p>La instalación queda bloqueada si detectamos Secure Boot, configuración de cifrado de flash, descarga segura o una tabla incompatible.</p>
+          </details>
+          <details>
+            <summary>Qué se escribe en la placa</summary>
+            <p>En una placa con la tabla compatible de fábrica, solo cambia la aplicación en <code>0x10000</code>. Podés guardar la versión anterior en un archivo local.</p>
+            <p>Si las zonas de destino están vacías, se instala también el cargador en <code>0x0</code> y la tabla en <code>0x8000</code>. El instalador conserva las zonas NVS y PHY.</p>
+          </details>
+          <details>
+            <summary>Archivos <span class="integrity" id="integrity"></span></summary>
+            <ul id="digests"></ul>
+          </details>
+        </div>
+      </section>
+    </div>
+    <footer>La instalación y el respaldo se procesan en este dispositivo.</footer>
+  </main>
+</body>
+</html>
