@@ -13,7 +13,7 @@ from tools.messages import BoardPair, Mailbox, RadioBusy
 from tools.peer import ports
 
 ROOT = Path(__file__).resolve().parents[1] / "loraphone"
-ASSETS = frozenset(("index.html style.css app.js link.js setup.js room.js portable.js direct.js serial.js wire.js "
+ASSETS = frozenset(("index.html style.css app.js link.js setup.js history.js qr.js room.js portable.js direct.js serial.js wire.js "
                     "devices.html devices.js devices.css device-crypto.js device-api.js "
                     "sw.js manifest.webmanifest icon-192.png icon-512.png mark.svg "
                     "flash.html flash.css flash-bundle.js firmware/esp_sdr.bin "

@@ -217,7 +217,11 @@
       </button>
     </div>
     <div id="join-panel">
-      <p>Creá un código en un teléfono e ingresalo en el otro. Compartilo en privado con la persona que va a leer los mensajes.</p>
+      <p>Creá la sala en un equipo. En el otro, escaneá su QR o pegá el código privado.</p>
+      <button type="button" id="scan-room" hidden>
+        <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5M7 7h3v3H7zm7 0h3v3h-3zM7 14h3v3H7zm7 0h1v2h2m0 1v-1"/></svg>
+        Escanear QR
+      </button>
       <button type="button" id="generate">Crear código de sala</button>
       <form id="join-form" autocomplete="off">
         <label for="room-input">Ya tengo un código</label>
@@ -225,8 +229,16 @@
         <button type="submit">Usar código</button>
       </form>
     </div>
+    <div id="scan-panel" hidden>
+      <p id="scan-note" role="status">Apuntá la cámara al QR privado de la sala.</p>
+      <div class="scan-view">
+        <video id="scan-video" muted playsinline aria-label="Cámara para leer el QR de la sala"></video>
+      </div>
+      <button id="stop-scan" type="button">Cancelar escaneo</button>
+    </div>
     <div id="share-panel" hidden>
-      <p>Guardá el código ahora. Al cerrar esta ventana, LoRaPhone ya no podrá volver a mostrártelo.</p>
+      <p id="share-hint">Guardá el código ahora. Al cerrar esta ventana, LoRaPhone ya no podrá volver a mostrártelo.</p>
+      <canvas id="room-qr" role="img" aria-label="QR privado de la sala" hidden></canvas>
       <textarea id="new-code" rows="3" readonly aria-label="Código secreto de sala" autocomplete="off" spellcheck="false"></textarea>
       <div id="share-actions">
         <button type="button" id="copy-code">Copiar</button>

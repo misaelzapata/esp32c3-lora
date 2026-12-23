@@ -10,6 +10,7 @@ const usage = [
   '  node cli/chat.js --list',
   '  node cli/chat.js --port PUERTO --side A --new',
   '  node cli/chat.js --port PUERTO --side B',
+  'Agregá --receipts en ambas puntas para confirmar la recepción por la app.',
   'Elegí A o B. Usá --new en una sola punta. El código se ingresa en privado.',
 ].join('\n');
 const commands = '/estado · /ayuda · /salir   |   Enter envía el texto que escribiste.';
@@ -22,6 +23,7 @@ export function options(argv) {
   for (let i = 0; i < argv.length; ++i) {
     const option = argv[i];
     if (option === '--new' && !args.create) args.create = true;
+    else if (option === '--receipts' && !args.receipts) args.receipts = true;
     else if (option === '--port' && !args.path) args.path = argv[++i];
     else if (option === '--side' && !args.side) args.side = argv[++i];
     else throw new UserError(usage);
@@ -61,7 +63,8 @@ function showStatus(view, { side, path }, room, state) {
 }
 
 function reporter(view, side) {
-  let lastIncoming = 0, lastOutgoing = '', rejected = 0;
+  let lastIncoming = 0, rejected = 0;
+  const outgoing = new Map();
   return state => {
     if (state.rejected > rejected) {
       rejected = state.rejected;
@@ -72,15 +75,16 @@ function reporter(view, side) {
         view.say('[' + m.from + '] ' + visible(m.text));
         lastIncoming = m.id;
       }
+      if (m.from !== side) continue;
+      const stamp = m.progress + '/' + m.status;
+      if (outgoing.get(m.id) === stamp) continue;
+      outgoing.set(m.id,stamp);
+      if (outgoing.size > 50) outgoing.delete(outgoing.keys().next().value);
+      if (m.status === 'sending') view.say('Enviando ' + m.progress + '/' + m.parts);
+      if (m.status === 'sent') view.say('Enviado. La otra C3 respondió a las partes. Lectura sin confirmar.');
+      if (m.status === 'delivered') view.say('Entregado #' + m.id + '. La app de destino confirmó el texto. Lectura sin confirmar.');
+      if (m.status === 'failed') view.say('Envío sin confirmar. No se volverá a enviar automáticamente.');
     }
-    const own = state.messages.findLast(m => m.from === side);
-    if (!own) return;
-    const stamp = [own.id, own.progress, own.status].join('/');
-    if (stamp === lastOutgoing) return;
-    lastOutgoing = stamp;
-    if (own.status === 'sending') view.say('Enviando ' + own.progress + '/' + own.parts);
-    if (own.status === 'sent') view.say('Enviado. La otra C3 respondió a las partes. Lectura sin confirmar.');
-    if (own.status === 'failed') view.say('Envío sin confirmar. No se volverá a enviar automáticamente.');
   };
 }
 
@@ -91,12 +95,13 @@ export async function chat(args, view, port = new NodePort(args.path), pollMs = 
   let timer, closing = false, lost = false;
   try {
     view.say('Comprobando la C3 por USB…');
-    await node.connect();
+    await node.connect({receipts:args.receipts === true});
     const report = reporter(view, args.side);
     const refresh = async () => {
       const state = await node.snapshot();
       if (!closing) report(state);
     };
+    node.onChange = refresh;
     node.run.then(() => {
       if (closing) return;
       lost = true;

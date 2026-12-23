@@ -29,7 +29,7 @@ if [[ "${GRADLE_OFFLINE:-0}" == 1 ]]; then flags+=(--offline); fi
 
 check_phone_assets() {
   local archive=$1 prefix=$2 name
-  local files=(index.html style.css app.js link.js room.js setup.js portable.js direct.js serial.js wire.js
+  local files=(index.html style.css app.js link.js room.js setup.js history.js qr.js portable.js direct.js serial.js wire.js
                mark.svg icon-192.png icon-512.png devices.html devices.css devices.js device-api.js device-crypto.js)
   unzip -Z1 "$archive" | grep "^${prefix}assets/" | LC_ALL=C sort >build/verification/assets.txt
   printf "${prefix}assets/%s\n" "${files[@]}" | LC_ALL=C sort | diff -u - build/verification/assets.txt
@@ -49,7 +49,7 @@ publish_local_apk() {
   local apk=$1 target=$2
   check_phone_assets "$apk" ""
   "$tools/aapt" dump permissions "$apk" >build/verification/permissions.txt
-  if grep -q 'uses-permission' build/verification/permissions.txt; then
+  if [[ "$(grep 'uses-permission' build/verification/permissions.txt)" != "uses-permission: name='android.permission.CAMERA'" ]]; then
     printf 'Unexpected Android permission in %s\n' "$apk" >&2
     exit 1
   fi

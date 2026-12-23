@@ -1,0 +1,30 @@
+{
+  "expo": {
+    "name": "LoRaPhone",
+    "slug": "loraphone",
+    "version": "0.4.2",
+    "icon": "../ios/App/Assets.xcassets/AppIcon.appiconset/LoRaPhone.png",
+    "newArchEnabled": false,
+    "updates": {"enabled": false},
+    "android": {
+      "package": "org.loraphone.app",
+      "versionCode": 6,
+      "allowBackup": false,
+      "softwareKeyboardLayoutMode": "resize",
+      "permissions": ["android.permission.CAMERA"],
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.INTERNET",
+        "android.permission.ACCESS_NETWORK_STATE",
+        "android.permission.MODIFY_AUDIO_SETTINGS"
+      ]
+    },
+    "plugins": [
+      ["expo-camera", {"recordAudioAndroid": false, "barcodeScannerEnabled": true, "cameraPermission": "Leé el código QR de tu sala."}],
+      ["expo-build-properties", {"android": {"minSdkVersion": 26, "buildArchs": ["arm64-v8a", "armeabi-v7a"], "usesCleartextTraffic": false}}]
+    ]
+  }
+}

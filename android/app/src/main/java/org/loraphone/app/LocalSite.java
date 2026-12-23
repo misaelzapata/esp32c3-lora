@@ -13,6 +13,11 @@ final class LocalSite {
 
     private LocalSite() {}
 
+    static boolean cameraOrigin(String origin, String page) {
+        return (("https://" + HOST).equals(origin) || ("https://" + HOST + "/").equals(origin))
+                && page != null && "index.html".equals(asset(page));
+    }
+
     static boolean page(String name) {
         return "index.html".equals(name) || "devices.html".equals(name);
     }
@@ -45,7 +50,7 @@ final class LocalSite {
     static String mime(String name) {
         return switch (name) {
             case "index.html", "devices.html" -> "text/html";
-            case "app.js", "link.js", "room.js", "setup.js", "portable.js",
+            case "app.js", "link.js", "room.js", "setup.js", "history.js", "qr.js", "portable.js",
                     "direct.js", "serial.js", "wire.js", "devices.js", "device-api.js",
                     "device-crypto.js" -> "text/javascript";
             case "style.css", "devices.css" -> "text/css";

@@ -53,7 +53,7 @@ async function bundle(html, stylesheet, modules, otherPage) {
 }
 
 const chat = await bundle('index.html', 'style.css',
-  ['app.js', 'setup.js', 'link.js', 'room.js', 'wire.js', 'direct.js', 'serial.js', 'portable.js'], 'devices.html');
+  ['app.js', 'setup.js', 'history.js', 'qr.js', 'link.js', 'room.js', 'wire.js', 'direct.js', 'serial.js', 'portable.js'], 'devices.html');
 const devices = await bundle('devices.html', 'devices.css',
   ['devices.js', 'device-api.js', 'device-crypto.js', 'serial.js'], 'index.html');
 mkdirSync(dest, { recursive: true });

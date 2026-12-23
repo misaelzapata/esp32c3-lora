@@ -41,7 +41,7 @@ Para volver a entrar a la misma sala, omití `--new` también en A. En una misma
 | `/ayuda` | Recuerda los comandos. Las líneas que empiezan por una barra se reservan para comandos locales. |
 | `/salir` o Ctrl+C | Cancela la operación pendiente, cierra el puerto y sale de la sala. |
 
-El cliente espera una acción explícita para enviar un mensaje. La C3 escucha y responde automáticamente a los fragmentos recibidos. **Enviado** indica que la otra placa respondió a todas las partes. La lectura por una persona y el descifrado en el otro equipo quedan sin confirmar. El transporte intenta cada parte hasta tres veces. Si la radio está ocupada, el cliente descarta el nuevo intento de envío sin encolarlo.
+Agregá `--receipts` al comando de cada terminal para solicitar y devolver recibos autenticados. **Enviado** confirma los ecos de los fragmentos. **Entregado** indica una confirmación de la aplicación de destino, sin confirmar la lectura de una persona. El transporte intenta hasta tres veces la primera parte de texto y hasta cinco veces las siguientes. Una interrupción USB nunca reinicia el envío por su cuenta. Con la radio ocupada, esperá a que quede libre para enviar el siguiente texto.
 
 Con **buzón activo**, una C3 que sigue alimentada puede recibir y hacer eco aun después de cerrar la terminal. Guarda las últimas 512 tramas de ocho bytes en RAM hasta reiniciarse. Una nueva sesión lee desde la más antigua disponible, por lo que pueden reaparecer mensajes anteriores. Una interrupción de alimentación elimina el buzón. Con firmware anterior, mantené la terminal abierta para recibir.
 

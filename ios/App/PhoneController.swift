@@ -1,7 +1,7 @@
 import UIKit
 import WebKit
 
-final class PhoneController: UIViewController, WKNavigationDelegate {
+final class PhoneController: UIViewController, WKNavigationDelegate, WKUIDelegate {
     let web: WKWebView
     private let bridge: NativeBridge
     private var loading: URL?
@@ -11,6 +11,7 @@ final class PhoneController: UIViewController, WKNavigationDelegate {
     init(radio: RadioPort = MIDIRadio(), store: WKWebsiteDataStore = .default()) {
         bridge = NativeBridge(radio: radio)
         let config = WKWebViewConfiguration()
+        config.allowsInlineMediaPlayback = true
         config.websiteDataStore = store
         config.preferences.javaScriptCanOpenWindowsAutomatically = false
         config.userContentController.add(bridge, name: NativeBridge.name)
@@ -18,6 +19,7 @@ final class PhoneController: UIViewController, WKNavigationDelegate {
         super.init(nibName: nil, bundle: nil)
         bridge.web = web
         web.navigationDelegate = self
+        web.uiDelegate = self
     }
 
     required init?(coder: NSCoder) { nil }
@@ -78,6 +80,15 @@ final class PhoneController: UIViewController, WKNavigationDelegate {
         label.text = "No se pudo abrir la copia local de LoRaPhone. Cerrá y volvé a abrir la app."
         web.isHidden = true
         view.insertSubview(label, belowSubview: cover)
+    }
+
+    func webView(_ webView: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin,
+                 initiatedByFrame frame: WKFrameInfo, type: WKMediaCaptureType,
+                 decisionHandler: @escaping (WKPermissionDecision) -> Void) {
+        let allowed = webView === web && type == .camera && webView.url?.path == LocalSite.home.path &&
+            LocalSite.trusted(main: frame.isMainFrame, scheme: origin.protocol, domain: origin.host,
+                              port: origin.port, url: webView.url)
+        decisionHandler(allowed ? .prompt : .deny)
     }
 
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,

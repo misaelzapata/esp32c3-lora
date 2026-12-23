@@ -10,13 +10,23 @@ public final class LocalSiteTest {
     @Test public void loadsOnlyTheAppShellAndTransportModules() {
         assertEquals("index.html", LocalSite.asset(LocalSite.HOME));
         assertEquals("index.html", LocalSite.asset(ORIGIN + "/index.html?side=B&usb=1"));
-        for (String file : new String[]{"index.html", "app.js", "link.js", "setup.js", "room.js",
+        for (String file : new String[]{"index.html", "app.js", "link.js", "setup.js", "history.js", "room.js", "qr.js",
                 "direct.js", "portable.js", "wire.js", "serial.js", "style.css", "mark.svg",
                 "icon-192.png", "icon-512.png", "devices.html", "devices.css", "devices.js",
                 "device-api.js", "device-crypto.js"}) {
             assertEquals(file, LocalSite.asset(ORIGIN + "/" + file));
             assertNotNull(LocalSite.mime(file));
         }
+    }
+
+    @Test public void cameraOnlyOnLocalChat() {
+        assertTrue(LocalSite.cameraOrigin(ORIGIN, LocalSite.HOME));
+        assertTrue(LocalSite.cameraOrigin(ORIGIN + "/", LocalSite.HOME));
+        assertFalse(LocalSite.cameraOrigin(ORIGIN, null));
+        assertFalse(LocalSite.cameraOrigin(ORIGIN, ORIGIN + "/devices.html"));
+        assertFalse(LocalSite.cameraOrigin(ORIGIN + ":8443", LocalSite.HOME));
+        assertFalse(LocalSite.cameraOrigin(ORIGIN, "https://example.org/index.html"));
+        assertFalse(LocalSite.cameraOrigin("https://example.org", LocalSite.HOME));
     }
 
     @Test public void onlyBundledChatAndDevicesArePages() {

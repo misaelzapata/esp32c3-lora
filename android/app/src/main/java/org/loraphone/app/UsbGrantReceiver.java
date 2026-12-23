@@ -23,9 +23,13 @@ public final class UsbGrantReceiver extends BroadcastReceiver {
 
     @Override @SuppressWarnings("deprecation")
     public void onReceive(Context context, Intent intent) {
-        ResultReceiver result = Build.VERSION.SDK_INT >= 33
-                ? intent.getParcelableExtra(RESULT, ResultReceiver.class)
-                : intent.getParcelableExtra(RESULT);
-        if (result != null) result.send(0, null);
+        try {
+            ResultReceiver result = Build.VERSION.SDK_INT >= 33
+                    ? intent.getParcelableExtra(RESULT, ResultReceiver.class)
+                    : intent.getParcelableExtra(RESULT);
+            if (result != null) result.send(0, null);
+        } catch (RuntimeException ignored) {
+            // A stale or malformed extra must not crash the app. The request then expires on its own.
+        }
     }
 }

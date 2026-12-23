@@ -10,8 +10,8 @@ android {
         applicationId = 'org.loraphone.app'
         minSdk = 26
         targetSdk = 37
-        versionCode = 2
-        versionName = '0.2.0'
+        versionCode = 3
+        versionName = '0.3.0'
     }
     buildTypes.configureEach {
         vcsInfo.include = false
@@ -33,7 +33,7 @@ dependencies {
 // Package a closed list from the shared client. Never copy a whole web directory into the APK.
 def phoneDir = rootProject.file('../loraphone')
 def webAssets = [
-    'index.html', 'style.css', 'app.js', 'link.js', 'room.js', 'setup.js', 'portable.js',
+    'index.html', 'style.css', 'app.js', 'link.js', 'room.js', 'setup.js', 'history.js', 'qr.js', 'portable.js',
     'direct.js', 'serial.js', 'wire.js', 'mark.svg', 'icon-192.png', 'icon-512.png',
     'devices.html', 'devices.css', 'devices.js', 'device-api.js', 'device-crypto.js'
 ]

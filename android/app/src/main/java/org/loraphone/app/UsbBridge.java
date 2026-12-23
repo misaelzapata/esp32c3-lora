@@ -16,15 +16,19 @@ import android.webkit.WebView;
 import java.io.IOException;
 import org.json.JSONException;
 import org.json.JSONObject;
+import org.loraphone.app.RadioProtocol.Failure;
 
-/** Serialized CDC port and permission state. The WebView never gets raw USB access. */
+/** Serialized CDC port and permission state. The WebView never gets raw USB access.
+ * Every task on the USB worker is guarded: an exception escaping a HandlerThread ends the process. */
 final class UsbBridge {
-    private static final String INVALID = "Solicitud de radio inválida.";
+    private static final int CHECK_INTERVAL_MS = 500;
+    private static final int PERMISSION_WAIT_MS = 45_000;
     private final Context context;
     private final WebView web;
     private final UsbManager manager;
     private final HandlerThread thread = new HandlerThread("LoRaPhone USB");
     private final Handler io;
+    private final boolean listening;
     private volatile int page;
     private volatile boolean stopped;
 
@@ -36,8 +40,8 @@ final class UsbBridge {
     private Request pending;
     private UsbDevice expected;
     private PendingIntent permission;
-    private final Runnable readNext = this::read;
-    private final Runnable expire = () -> cancelPending("Venció la espera del permiso USB.");
+    private final Runnable readNext = guarded(this::read);
+    private final Runnable expire = guarded(() -> cancelPending(Failure.PERMISSION_TIMEOUT));
 
     UsbBridge(WebView view) {
         web = view;
@@ -45,35 +49,88 @@ final class UsbBridge {
         manager = context.getSystemService(UsbManager.class);
         thread.start();
         io = new Handler(thread.getLooper());
+        listening = listen();
+    }
+
+    private boolean listen() {
         IntentFilter filter = new IntentFilter(UsbManager.ACTION_USB_DEVICE_DETACHED);
-        if (Build.VERSION.SDK_INT >= 33) {
-            context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED);
-        } else {
-            context.registerReceiver(receiver, filter);
+        try {
+            if (Build.VERSION.SDK_INT >= 33) {
+                context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED);
+            } else {
+                context.registerReceiver(receiver, filter);
+            }
+            return true;
+        } catch (RuntimeException e) {
+            // The periodic presence check still finds an unplug without the broadcast.
+            return false;
         }
     }
 
     private final BroadcastReceiver receiver = new BroadcastReceiver() {
         @Override public void onReceive(Context ignored, Intent intent) {
-            if (UsbManager.ACTION_USB_DEVICE_DETACHED.equals(intent.getAction())) {
-                io.post(() -> {
-                    try {
-                        if (pending != null && !attached(expected)) cancelPending("Se desconectó la C3.");
-                        if (port != null && !port.present(manager)) disconnect(true);
-                    } catch (RuntimeException e) {
-                        cancelPending("Se perdió el acceso USB.");
-                        disconnect(true);
-                    }
-                });
-            }
+            if (!UsbManager.ACTION_USB_DEVICE_DETACHED.equals(intent.getAction())) return;
+            UsbDevice gone = detachedDevice(intent);
+            io.post(guarded(() -> detached(gone)));
         }
     };
 
+    @SuppressWarnings("deprecation")
+    private static UsbDevice detachedDevice(Intent intent) {
+        try {
+            return Build.VERSION.SDK_INT >= 33
+                    ? intent.getParcelableExtra(UsbManager.EXTRA_DEVICE, UsbDevice.class)
+                    : intent.getParcelableExtra(UsbManager.EXTRA_DEVICE);
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    private void detached(UsbDevice gone) {
+        if (pending != null && (sameDevice(expected, gone) || !attached(expected))) {
+            cancelPending(Failure.DETACHED);
+        }
+        if (port == null) return;
+        if (gone != null && port.same(gone)) {
+            disconnect(Failure.DETACHED);
+        } else {
+            Failure lost = port.check(manager);
+            if (lost != null) disconnect(lost);
+        }
+    }
+
+    /** Runs a worker task so that no exception leaves it. On failure, release everything and tell the page. */
+    private Runnable guarded(Runnable task) {
+        return () -> {
+            try {
+                task.run();
+            } catch (RuntimeException e) {
+                recover();
+            }
+        };
+    }
+
+    private void recover() {
+        try {
+            cancelPending(Failure.INTERNAL);
+        } catch (RuntimeException ignored) {
+            // Keep releasing the port below.
+        }
+        try {
+            disconnect(Failure.IO_ERROR);
+        } catch (RuntimeException ignored) {
+            // The port reference is already cleared.
+        }
+    }
+
     private void emit(int origin, String json) {
         web.post(() -> {
-            if (!stopped && page == origin) {
+            if (stopped || page != origin) return;
+            try {
                 web.evaluateJavascript("if (typeof window.loraNativeEvent === 'function') "
                         + "window.loraNativeEvent(" + json + ");", null);
+            } catch (RuntimeException ignored) {
+                // The WebView is being torn down; the page is gone with it.
             }
         });
     }
@@ -88,18 +145,17 @@ final class UsbBridge {
             this.origin = origin;
         }
 
-        void reply(String error) {
+        void reply(Failure failure) {
             if (complete) return;
             complete = true;
-            String status = error == null ? "true" : "false,\"error\":" + JSONObject.quote(error);
-            emit(origin, "{\"id\":" + id + ",\"ok\":" + status + "}");
+            emit(origin, RadioProtocol.reply(id, failure));
         }
     }
 
     @JavascriptInterface public void postMessage(String json) {
         if (stopped || json == null || json.length() > 512) return;
         int origin = page;
-        io.post(() -> {
+        io.post(guarded(() -> {
             if (stopped || origin != page) return;
             try {
                 JSONObject message = new JSONObject(json);
@@ -111,13 +167,13 @@ final class UsbBridge {
                 try {
                     execute(request, message);
                 } catch (RuntimeException e) {
-                    if (pending == request) cancelPending("No se pudo solicitar acceso USB.");
-                    request.reply("No se pudo completar la operación USB.");
+                    if (pending == request) cancelPending(Failure.INTERNAL);
+                    request.reply(Failure.INTERNAL);
                 }
             } catch (JSONException ignored) {
                 // A malformed envelope has no reliable request ID to answer.
             }
-        });
+        }));
     }
 
     private void execute(Request request, JSONObject message) {
@@ -129,60 +185,72 @@ final class UsbBridge {
             request.reply(null);
         } else if ("write".equals(op) && message.length() == 3 && message.opt("line") instanceof String) {
             byte[] bytes = RadioProtocol.encode(message.optString("line"));
-            if (bytes == null) request.reply(INVALID);
-            else if (port == null) request.reply("Conectá la C3 primero.");
-            else {
-                try {
-                    port.write(bytes);
-                    request.reply(null);
-                } catch (IOException | RuntimeException e) {
-                    request.reply("Se interrumpió la escritura USB.");
-                    disconnect(true);
-                }
-            }
+            if (bytes == null) request.reply(Failure.INVALID_REQUEST);
+            else if (port == null) request.reply(Failure.NOT_CONNECTED);
+            else write(request, bytes);
         } else {
-            request.reply(INVALID);
+            request.reply(Failure.INVALID_REQUEST);
+        }
+    }
+
+    private void write(Request request, byte[] bytes) {
+        try {
+            port.write(bytes);
+            request.reply(null);
+        } catch (CdcPort.WriteTimeout e) {
+            // Nothing was sent and the C3 still answers: keep the port, let the page retry.
+            request.reply(Failure.WRITE_TIMEOUT);
+        } catch (IOException | RuntimeException e) {
+            Failure lost = port.check(manager);
+            Failure reason = lost != null ? lost : Failure.IO_ERROR;
+            request.reply(reason);
+            disconnect(reason);
         }
     }
 
     private void open(Request request, String op) {
         if (port != null || pending != null) {
-            request.reply("Ya hay una conexión USB en curso.");
+            request.reply(Failure.BUSY);
             return;
         }
         UsbDevice selected = null;
         for (UsbDevice candidate : manager.getDeviceList().values()) {
             if (!RadioProtocol.accepts(candidate.getVendorId(), candidate.getProductId())) continue;
             if (selected != null) {
-                request.reply("Conectá una sola C3 a este teléfono.");
+                request.reply(Failure.MULTIPLE_DEVICES);
                 return;
             }
             selected = candidate;
         }
         if (selected == null) {
-            request.reply("No se encontró una C3 en el puerto USB.");
+            request.reply(Failure.NO_DEVICE);
             return;
         }
         switch (RadioProtocol.access(op, manager.hasPermission(selected))) {
             case CONNECT -> { connect(request, selected); return; }
-            case DENY -> { request.reply("Conectá la C3 para autorizar el acceso USB."); return; }
+            case DENY -> { request.reply(Failure.PERMISSION_REQUIRED); return; }
             case ASK -> { /* Only a manual open can reach the permission prompt. */ }
         }
         // An immutable intent identifies the request. Recheck access with UsbManager itself.
         int ticket = ++nextTicket;
-        Intent intent = UsbGrantReceiver.callback(context, io, () -> handlePermission(ticket));
+        Intent intent = UsbGrantReceiver.callback(context, io, guarded(() -> handlePermission(ticket)));
         permission = PendingIntent.getBroadcast(context, ticket, intent,
                 PendingIntent.FLAG_ONE_SHOT | PendingIntent.FLAG_IMMUTABLE);
         pending = request;
         expected = selected;
         manager.requestPermission(selected, permission);
-        io.postDelayed(expire, 45_000);
+        io.postDelayed(expire, PERMISSION_WAIT_MS);
+    }
+
+    private static boolean sameDevice(UsbDevice a, UsbDevice b) {
+        return a != null && b != null && a.getDeviceName().equals(b.getDeviceName())
+                && a.getDeviceId() == b.getDeviceId();
     }
 
     private boolean attached(UsbDevice device) {
+        if (device == null) return false;
         UsbDevice now = manager.getDeviceList().get(device.getDeviceName());
-        return now != null && now.getDeviceId() == device.getDeviceId()
-                && RadioProtocol.accepts(now.getVendorId(), now.getProductId());
+        return sameDevice(device, now) && RadioProtocol.accepts(now.getVendorId(), now.getProductId());
     }
 
     private void handlePermission(int ticket) {
@@ -191,13 +259,11 @@ final class UsbBridge {
         UsbDevice device = expected;
         clearPending();
         try {
-            if (!attached(device) || !manager.hasPermission(device)) {
-                request.reply("No se concedió acceso a la C3.");
-            } else {
-                connect(request, device);
-            }
+            if (!attached(device)) request.reply(Failure.DETACHED);
+            else if (!manager.hasPermission(device)) request.reply(Failure.PERMISSION_DENIED);
+            else connect(request, device);
         } catch (RuntimeException e) {
-            request.reply("No se pudo validar el acceso a la C3.");
+            request.reply(Failure.PERMISSION_DENIED);
         }
     }
 
@@ -205,73 +271,94 @@ final class UsbBridge {
         io.removeCallbacks(expire);
         pending = null;
         expected = null;
-        if (permission != null) permission.cancel();
+        PendingIntent old = permission;
         permission = null;
+        if (old != null) old.cancel();
     }
 
-    private void cancelPending(String reason) {
-        if (pending != null) pending.reply(reason);
+    private void cancelPending(Failure reason) {
+        Request request = pending;
         clearPending();
+        if (request != null) request.reply(reason);
     }
 
     private void connect(Request request, UsbDevice selected) {
         try {
             port = CdcPort.open(manager, selected);
             activePage = request.origin;
+            lastCheck = SystemClock.elapsedRealtime();
             request.reply(null);
             io.post(readNext);
         } catch (IOException | RuntimeException e) {
-            request.reply("No se pudo abrir el puerto serie de la C3.");
+            request.reply(attached(selected) ? Failure.OPEN_FAILED : Failure.DETACHED);
         }
     }
 
     private void read() {
         if (port == null || stopped || activePage != page) return;
-        try {
-            long now = SystemClock.elapsedRealtime();
-            if (now - lastCheck >= 500) {
-                lastCheck = now;
-                if (!port.present(manager)) {
-                    disconnect(true);
-                    return;
-                }
+        long now = SystemClock.elapsedRealtime();
+        if (now - lastCheck >= CHECK_INTERVAL_MS) {
+            lastCheck = now;
+            Failure lost = port.check(manager);
+            if (lost != null) {
+                disconnect(lost);
+                return;
             }
-            boolean gotData = port.read(line -> emit(activePage, "{\"line\":" + JSONObject.quote(line) + "}"));
-            io.postDelayed(readNext, gotData ? 0 : 10);
-        } catch (RuntimeException e) {
-            disconnect(true);
+        }
+        int origin = activePage;
+        CdcPort.Transfer result = port.read(line -> emit(origin, "{\"line\":" + RadioProtocol.quote(line) + "}"));
+        switch (result) {
+            case DATA -> io.post(readNext);
+            case IDLE -> io.postDelayed(readNext, 10);
+            case LOST -> {
+                // The device stopped answering. The list may still hold it for a moment after an unplug.
+                Failure lost = port.check(manager);
+                disconnect(lost == Failure.PERMISSION_REVOKED ? lost : Failure.DETACHED);
+            }
+            case FAULT -> disconnect(Failure.IO_ERROR);
         }
     }
 
-    private void disconnect(boolean notify) {
+    /** Stops reading and releases the port. A null reason closes quietly, as on a page request. */
+    private void disconnect(Failure reason) {
         io.removeCallbacks(readNext);
         if (port == null) return;
         CdcPort old = port;
         port = null;
-        try {
-            old.close();
-        } catch (RuntimeException ignored) {
-            // A physical unplug can invalidate the handle before releaseInterface runs.
-        }
-        if (notify) emit(activePage, "{\"disconnected\":true}");
+        old.close();
+        if (reason != null) emit(activePage, RadioProtocol.disconnected(reason));
     }
 
     private void reset() {
-        cancelPending("Conexión cancelada.");
-        disconnect(false);
+        cancelPending(Failure.CANCELLED);
+        disconnect(null);
     }
 
     void navigating() {
         page++;
-        io.post(this::reset);
+        io.post(guarded(this::reset));
     }
 
+    /** Idempotent. Call it on the main thread before the WebView is destroyed. */
     void shutdown() {
+        if (stopped) return;
         stopped = true;
-        context.unregisterReceiver(receiver);
-        io.post(() -> {
-            reset();
-            thread.quitSafely();
+        if (listening) {
+            try {
+                context.unregisterReceiver(receiver);
+            } catch (IllegalArgumentException ignored) {
+                // Already unregistered.
+            }
+        }
+        boolean queued = io.post(() -> {
+            try {
+                reset();
+            } catch (RuntimeException ignored) {
+                // Quit regardless, so the thread never outlives the bridge.
+            } finally {
+                thread.quitSafely();
+            }
         });
+        if (!queued) thread.quitSafely();
     }
 }

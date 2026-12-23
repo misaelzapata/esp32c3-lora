@@ -9,7 +9,7 @@ const engine = process.argv[2] || 'chromium';
 const src = path.resolve(__dirname,'../../loraphone');
 const out = path.resolve(__dirname,'../../build/device-ui');
 const scope = '/esp32c3-lora/';
-const shell = ['index.html','app.js','link.js','room.js','setup.js','style.css','wire.js',
+const shell = ['index.html','app.js','link.js','room.js','setup.js','history.js','qr.js','style.css','wire.js',
   'manifest.webmanifest','mark.svg','icon-192.png','icon-512.png','direct.js','serial.js','portable.js',
   'devices.html','devices.css','devices.js','device-api.js','device-crypto.js'];
 const mime = {'.html':'text/html','.css':'text/css','.js':'text/javascript','.svg':'image/svg+xml',
@@ -23,8 +23,8 @@ const direct = 'export ' + class Direct {
   }
   async send(from,text) {
     await new Promise(done=>window.finishPreparing=done);
-    this.message={from,to:from==='A'?'B':'A',text,createdAt:new Date().toISOString(),status:'sending',id:1};
-    window.finishSending=()=>{this.message.status='delivered';};
+    this.message={from,to:from==='A'?'B':'A',text,createdAt:new Date().toISOString(),status:'sending',id:1,parts:12,progress:0};
+    window.finishSending=()=>{this.message.progress=12;this.message.status='delivered';};
     return {...this.message};
   }
 }.toString();
@@ -97,7 +97,7 @@ async function offline(browser,base) {
   });
   assert.deepEqual(leaked,[]);
   await ctx.close();
-  console.log('OK standalone worker, 19 exact shell files, offline provisioning and chat, excluded requests');
+  console.log('OK standalone worker, '+shell.length+' exact shell files, offline provisioning and chat, excluded requests');
 }
 
 async function toolbar(p,label) {

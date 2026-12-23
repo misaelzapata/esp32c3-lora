@@ -1,4 +1,6 @@
-# LoRaPhone para Android
+# LoRaPhone para Android · versión WebView
+
+Para el chat en React Native, seguí la [guía de Expo](../mobile/README.md). Ambos proyectos usan el mismo identificador. La versión Expo incluye el controlador USB y se puede instalar sobre la anterior con la misma firma.
 
 Aplicación local para Android 8 o posterior con USB Host, un WebView actualizado y una ESP32-C3 con el firmware de LoRaPhone. El paquete es `org.loraphone.app`. El APK incorpora la interfaz de [LoRaPhone](../loraphone/README.md) y funciona sin Internet ni Wi-Fi.
 
@@ -6,13 +8,13 @@ Aplicación local para Android 8 o posterior con USB Host, un WebView actualizad
 
 1. Prepará cada placa una vez con el firmware de este proyecto desde la computadora. La app no incluye el instalador de firmware.
 2. Instalá el APK de prueba en cada teléfono. Elegí A en uno y B en el otro.
-3. En el primer teléfono, tocá **Vincular sala** y después **Crear código de sala**. Guardá una copia en privado antes de cerrar. En el segundo, tocá **Ya tengo un código** y usá el mismo. Compará la huella completa desde **Sala** en los dos.
+3. En el primer teléfono, tocá **Vincular sala** y **Crear código de sala**. Guardá el código en privado. En el segundo, elegí **Escanear QR** y apuntá al QR del primer teléfono o pegá el código. Compará los 16 caracteres de **Sala** en ambos teléfonos.
 4. Conectá una C3 por teléfono. Usá su puerto USB nativo con un cable de datos y, si hace falta, un adaptador OTG. Sólo se acepta el dispositivo USB Serial/JTAG de Espressif, VID `303a` y PID `1001`, con la interfaz CDC ACM. Desconectá otras placas de ese tipo.
-5. Tocá **Conectar C3 por USB** y autorizá la placa en Android. Enviá un mensaje corto. El estado **Enviado sin confirmar** registra los ecos de la radio. Comprobá la recepción en el otro teléfono.
+5. Tocá **Conectar C3 por USB** y autorizá la placa. **Enviado sin confirmar** registra los ecos de radio. **Entregado** indica que el cliente del otro extremo devolvió la confirmación autenticada.
 
 Si aparece **Escuchando con la C3**, la placa puede guardar temporalmente mensajes en RAM mientras el teléfono la siga alimentando. Al volver a la app, se recuperan los que sigan en la placa. La memoria es limitada y se borra si la placa pierde alimentación. Con firmware anterior mantené la app abierta y la pantalla encendida.
 
-La app recuerda el lado y, cuando el dispositivo lo permite, la clave de la sala. Al volver sólo intenta reabrir el USB si ya está concedido el permiso. Si Android quitó el permiso o se desconectó el cable, tocá **Reconectar** o **Conectar C3 por USB**. Para cambiar de placa o de sala tocá **Desconectar**. Esperá a que termine cada envío antes de bloquear el teléfono.
+La app recuerda el lado y, cuando el dispositivo lo permite, la clave de la sala. Al volver sólo intenta reabrir el USB si ya está concedido el permiso. Si Android quitó el permiso o se desconectó el cable, tocá **Reconectar** o **Conectar C3 por USB**. Para cambiar de placa o de sala tocá **Desconectar**. Esperá a que termine cada envío antes de bloquear el teléfono. El chat USB guarda hasta 200 mensajes y un borrador por lado en el historial cifrado local. Un mensaje interrumpido se recupera con **Volver a editar**. Si no hay almacenamiento persistente, la pantalla lo indica.
 
 ## Dispositivos privados
 

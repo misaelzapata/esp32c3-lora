@@ -12,6 +12,7 @@ flowchart LR
     RA -->|Encrypted text over SF6 radio| RB["C3 B"]
     RB -.->|Echo of each fragment| RA
     RB <-->|USB| B["Client B"]
+    B -.->|Authenticated app receipt| A
 ```
 
 The diagram shows a message from A to B. The roles reverse when B replies. On iPhone, an S3 connects the phone's USB port to the C3's UART.
@@ -36,7 +37,7 @@ Run the commands from the repository root. The native app packages are built loc
 | Client | Prepare | Connect after joining the room |
 | --- | --- | --- |
 | [Web](https://misaelzapata.github.io/esp32c3-lora/?usb=1) | Use HTTPS with Web Serial or WebUSB. **Lista sin Wi-Fi** confirms that the interface and USB modules are available offline. | Select **Conectar C3 por USB**, choose your local C3 and grant access. |
-| [Android 8 or later](../android/README.md) | Use a phone with USB Host and an up-to-date WebView. With JDK 17 and the SDK listed in the guide, run `android/build.sh debug` and install `build/LoRaPhone-debug.apk`. | Connect the C3's native USB port using a data cable and OTG adapter if needed. Tap **Conectar C3 por USB** and grant permission. |
+| [Android 8 or later with Expo](../mobile/README.md#english) | Use a phone with USB Host and an up-to-date WebView. Run `mobile/build.sh` and install `build/LoRaPhone-Expo.apk`. To keep an existing room, update the [previous app](../android/README.md) with the same signing key. | Connect the C3 native USB port with a data cable and OTG adapter if needed. Let Android open LoRaPhone or tap **Conectar** and grant access. |
 | [iPhone with iOS 16 or later](../ios/README.md) | On a Mac with Xcode, XcodeGen and Node.js 22 or later, run `ios/build.sh prepare`. Open `ios/LoRaPhone.xcodeproj`, choose your signing team and use **Run** on your iPhone. | Prepare the S3 adapter below. Connect its native USB port to the iPhone and tap **Conectar por USB MIDI**. |
 | [Terminal](../cli/README.md) | Use Node.js 22 or later and npm. Connect the local C3 and follow the commands in section 3. | The terminal opens the selected port after room code entry. Check `/estado` for status and use `/salir` to exit. |
 
@@ -46,9 +47,9 @@ Run the commands from the repository root. The native app packages are built loc
 
 In the app or browser, choose **A** at one end and **B** at the other. The client sets the side. Both C3 boards use the same firmware.
 
-1. On A, select **Vincular sala** → **Crear código de sala** → **Copiar**. Save the complete code privately and share it with B over a private channel. Select **Ya lo guardé** to activate the room on A. If you closed the dialog early, select **Ya tengo un código** on A and use your saved copy. If you did not save one, start over.
-2. On B, select **Ya tengo un código**, paste the same case-sensitive code and select **Usar código**.
-3. Open **Sala** at both ends and compare **all 16 characters** of the fingerprint. The header shows only the first four. If the fingerprints differ, check the code before sending.
+1. On A, select **Vincular sala** → **Crear código de sala**. Save a private copy of the code. Leave the QR visible until B scans it. The QR contains the room key.
+2. On B, select **Escanear QR** inside LoRaPhone and aim at the QR on A. You can also paste the complete case-sensitive code into **Ya tengo un código** and select **Usar código**. Confirm **Ya lo guardé** on A. An installation QR only downloads the app.
+3. Open **Sala** at both ends and compare **all 16 characters** of the fingerprint. If they differ, check the code before sending.
 
 ### Using a terminal at either end
 
@@ -67,20 +68,21 @@ Replace `PORT` with the exact C3 path on each computer. Run only the line for th
 | Join on A with an existing code | `node cli/chat.js --port PORT --side A` |
 | Join on B with the same code | `node cli/chat.js --port PORT --side B` |
 
-With `--new`, save the code and press Enter to hide it. To rejoin, omit `--new` and paste the code at the hidden prompt. Keep it out of command arguments and chat. Compare the fingerprint shown by `/estado` with the one at the other end.
+With `--new`, save the code and press Enter to hide it. To rejoin, omit `--new` and paste the code at the hidden prompt. Keep it out of command arguments and chat. Compare the fingerprint shown by `/estado` with the one at the other end. Add `--receipts` to the command on each terminal to request and return delivery confirmations.
 
 ## 4. Check both directions
 
-Connect each board as listed in the table. In direct USB mode, the connection status describes only your local C3. Send “Hello B”, check that B displays the text and reply “Received” from B. Verify that A displays the reply. Once both clients are ready, repeat with Wi-Fi and mobile data off.
+Connect each board as listed in the table. In direct USB mode, the connection status describes only your local C3. Send “Hello B”, check that B displays the text and reply “Received” from B. Verify that A displays the reply. Once both clients are ready, repeat with Wi-Fi and mobile data off. In Expo on side B, **Eco de prueba** replies with a short excerpt of each incoming text. Switch it off when done.
 
 | Sender status | Meaning |
 | --- | --- |
 | **Enviando** | Fragment progress. The estimate uses about 0.45 s per part and can increase with retries. |
-| **Enviado sin confirmar** on direct USB or **Enviado** in the terminal | The other C3 echoed every fragment. It can do this even when the receiving app is closed. |
+| **Enviado por radio** in Expo, **Enviado sin confirmar** on direct USB or **Enviado** in the terminal | The radio received fragment echoes. A C3 with an inbox can return them even when the receiving app is closed. |
+| **Recibido por la app** in Expo or **Entregado** on direct USB and the terminal | The partner client sent an authenticated receipt for this message. Both clients need receipt support. |
 | **Entregado** on the bridge | The bridge read the fragments received by the second C3 over USB and verified that they reconstruct the same encrypted message. |
-| **Sin confirmar** | The transfer could not be verified. Check the chat before selecting **Volver a editar**. The transport tries each fragment up to three times. Resending a failed message requires manual action. |
+| **Sin confirmar** | Check the chat before selecting **Volver a editar**. Direct USB tries the first text fragment up to three times and later fragments up to five times each. Resending a text after USB loss requires manual action. |
 
-No sender status proves that the receiving client decrypted the message or that a person read it. If you get echoes without text, check sides A and B, both full fingerprints and receiver power.
+An app confirmation does not indicate that a person read the text. If a message is missing, check the A/B sides, full fingerprints, receiver power and inbox warnings. Two receivers answering one transmitter at the same time can cause echo interference. Start with one transmitter and one receiver.
 
 ## 5. Receive with the screen locked and recover the connection
 
@@ -88,11 +90,11 @@ No sender status proves that the receiving client decrypted the message or that 
 - RAM holds the last **512 eight-byte frames**. That fits nine complete maximum-length messages before retries or other traffic. New frames overwrite the oldest ones. Resetting or powering off the C3 clears the inbox.
 - If you only see **USB directo · C3 A conectada** or its B equivalent, keep the app open and the screen on. Update the firmware to enable the inbox.
 - Wait for sends to finish before locking. Reopen the app to retrieve pending messages. The native app tries to reconnect if it retained the room and permission. If you selected **Desconectar**, lost permission or the browser asks for a board, select **Reconectar** or the connect button and grant access again. A new terminal session may display earlier messages still held by the board.
-- To change sides, select **Desconectar**. To change rooms, finish pending sends and disconnect the direct C3 first. Select **Sala** → **Olvidar sala** → **Quitar clave del dispositivo**. This removes the local key and drafts. You need the original code to rejoin. If you lost it and need to pair another device, set up a new room on both ends.
+- Disconnect before changing sides or rooms. In Expo, **Borrar chat** clears the history and draft for the selected side. **Sala** → **Olvidar sala** removes the key, both local histories and both drafts. Keep the original code to rejoin. A powered C3 can return retained frames if you rejoin the same room.
 
 ## Privacy, format and other modes
 
-The code contains the room key. Anyone with it can decrypt messages for that room. Keep it out of screenshots, logs and links. The app cannot display the code again after the dialog closes. When Web Crypto and IndexedDB are available, the app stores a [non-extractable key](https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/importKey) and its fingerprint. If you see **Clave temporal**, enter the code again after reloading. Decrypted text stays in session memory without permanent local history or background notifications.
+The code contains the room key. Anyone with it can decrypt messages for that room. Keep it out of screenshots, logs and links. The app cannot display the code again after the dialog closes. When Web Crypto and IndexedDB are available, the app stores a [non-extractable key](https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/importKey) and its fingerprint. If you see **Clave temporal**, enter the code again after reloading. On direct USB, encrypted history stores the latest 200 messages and a draft for each side. With temporary or unavailable storage, new content can be lost on exit. Background reception depends on the board inbox. The app provides no background notifications.
 
 Each message holds **1 to 233 UTF-8 bytes**. Emoji and accented letters can use multiple bytes. Version 2 uses `meshtastic.Data` with `TEXT_MESSAGE_APP`. The client can also read older messages of up to 160 bytes. The point-to-point radio uses a custom protocol at 2.4 GHz. It does not join Meshtastic or LoRaWAN networks.
 
@@ -106,6 +108,6 @@ Each client uses the same random 32-byte room key and [AES-256-GCM](https://deve
 
 In the [test with two physical C3 boards](../docs/loraphone-hardware.md), two JavaScript clients on one computer authenticated messages with 12/12 fragments in each direction in 6.09 and 6.27 s. A 233-byte text used 55/55 fragments in 24.90 s. With client B closed and its board still powered, the client recovered 13/13 fragments after reconnecting. B used the inbox firmware and A used a compatible development build.
 
-These measurements cover that bench setup. Physical validation of phones, the S3 adapter, the CLI and the web installer is pending. The tests did not measure range or compliance with transmission limits.
+A physical Android running 0.3.0 also scanned a room QR and exchanged messages with a Mac. Tests of the new Expo interface used simulated USB. Physical acceptance of Expo, the S3 adapter and the web installer is pending. The bench did not measure range or compliance with transmission limits.
 
 From the repository root, `node --test loraphone/tests/*.test.js` runs the client tests with synthetic data and no USB access. With CLI dependencies installed, run `npm test --prefix cli` to test simulated terminals. When changing interface or transport files cached for offline use, increment the `CACHE` version in [sw.js](sw.js).

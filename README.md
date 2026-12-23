@@ -15,7 +15,7 @@ It cannot join Meshtastic or LoRaWAN networks.
 Prepare two C3 boards, give one to each endpoint, choose opposite sides A and B, and share a new room code privately. Messages use AES-256-GCM in the client. Each text is a [Meshtastic Data](https://github.com/meshtastic/protobufs/blob/master/meshtastic/mesh.proto) payload with [TEXT_MESSAGE_APP](https://github.com/meshtastic/protobufs/blob/master/meshtastic/portnums.proto) and up to 233 bytes of UTF-8. The C3 firmware stores the last 512 opaque frames in RAM after the client enables reception. The board must remain powered. No Wi-Fi connection is needed between the two radios.
 
 - [Setup guide in English](loraphone/README.en.md) · [Guía de vinculación en español](loraphone/README.md) · [Physical radio test results](docs/loraphone-hardware.md)
-- [Android client](android/README.md) with USB host support. The [iPhone client](ios/README.md) connects through a [USB MIDI adapter built with an ESP32-S3](adapter/README.md). Physical phone tests are pending.
+- [Expo and React Native for Android](mobile/README.md#english) with USB host, private QR pairing and encrypted local history. The [WebView version](android/README.md) shares the same application ID. The [iPhone client](ios/README.md) uses an [ESP32-S3 USB MIDI adapter](adapter/README.md).
 - [Node.js terminal client](cli/README.md) for an encrypted conversation with one C3 on a computer and another at the far end.
 - [Web flasher](flash-src/README.md) with a backup and checks before writing. Flashing a board replaces the existing application. Use dedicated boards.
 - On a computer with two C3s, install the Python dependencies below and run `python -m tools.bridge`. Open the printed URL in two tabs and choose a different endpoint in each. The bridge handles encrypted envelopes in memory. Use only a trusted network for an explicitly bound LAN address.
@@ -121,7 +121,12 @@ See the [firmware host](tests/device-host/README.md) and [browser integration](t
 
 ```sh
 python -m unittest -v
-node --test loraphone/tests/*.test.js
+node --test loraphone/tests/*.test.js tests/phone-radio/*.test.mjs
+npm ci --prefix qr-src
+npm --prefix qr-src run check
+npm test --prefix qr-src
+npm ci --prefix mobile
+npm test --prefix mobile
 npm ci --prefix cli
 npm test --prefix cli
 npm ci --prefix flash-src
@@ -129,6 +134,8 @@ npm test --prefix flash-src
 # With global Playwright and Chrome
 NODE_PATH="$(npm root -g)" npm --prefix flash-src run test:browser
 NODE_PATH="$(npm root -g)" node tests/device-integration/browser.cjs
+NODE_PATH="$(npm root -g)" node mobile/tests/engine.cjs
+NODE_PATH="$(npm root -g)" node tests/phone-unplug/expo.cjs --strict
 # Enter an ESP-IDF 6.2 shell with the esp32c3 tools installed, then run
 tools/build.sh
 tools/build.sh --sf5
@@ -139,6 +146,8 @@ submodule inside `build/`. Set `ESP_SDR` to an existing checkout with both revis
 The source checkout stays untouched. The two application images appear in
 `build/esp-sdr/build/` and `build/esp-sdr-sf5/build/` respectively. A fresh build embeds its own
 revision and time. The [SF5 test guide](tests/sf5/README.md) includes the portable waveform tests.
+
+See the [radio simulation](tests/phone-radio/README.md) for the limits of the loss model and the [USB interruption tests](tests/phone-unplug/README.md) for the simulated Android cases. The [Expo build instructions](mobile/README.md#english) cover the standalone Android APK.
 
 ## Credits and license
 

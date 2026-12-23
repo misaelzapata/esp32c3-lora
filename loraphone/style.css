@@ -329,6 +329,14 @@ dialog p { color: var(--gray); font-size: 15px; line-height: 1.5; margin: 8px 0 
 #start-room, #room-dialog button:not(.close) { min-height: 44px; padding: 11px 17px; background: var(--green); color: white; border-radius: 14px; font-size: 15px; font-weight: 550; }
 #start-room { margin-top: 9px; }
 #room-dialog #generate { width: 100%; }
+#room-dialog #scan-room, #room-dialog #stop-scan { display:flex; width:100%; align-items:center; justify-content:center; gap:9px; }
+#room-dialog #scan-room:not([hidden]) + #generate { margin-top:10px; background:var(--mist); color:var(--green); }
+#room-qr, .scan-view { display:block; margin:0 auto 15px; aspect-ratio:1; border-radius:15px; }
+#room-qr { width:min(100%,254px,34vh); border:1px solid var(--line); image-rendering:pixelated; }
+.scan-view { position:relative; overflow:hidden; background:#10241e; width:min(100%,48vh); }
+#scan-video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+.scan-view::after { content:""; position:absolute; inset:7%; border:2px solid #8affce; border-radius:12px; box-shadow: 0 0 0 80px #08180f4a; }
+#room-dialog { max-height:92vh; max-height:92dvh; overflow:auto; }
 #join-form { display: grid; gap: 11px; margin-top: 20px; border-top: 1px solid var(--line); padding-top: 18px; }
 #join-form label { font-weight: 600; }
 #room-input, #new-code {

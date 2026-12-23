@@ -2,6 +2,8 @@ package org.loraphone.app;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.Manifest;
+import android.content.pm.PackageManager;
 import android.graphics.Insets;
 import android.os.Build;
 import android.os.Bundle;
@@ -13,6 +15,8 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.PermissionRequest;
+import android.webkit.WebChromeClient;
 import android.widget.FrameLayout;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -23,6 +27,9 @@ public final class MainActivity extends Activity {
     private WebView web;
     private UsbBridge radio;
     private boolean resumed;
+    private static final int CAMERA_REQUEST = 42;
+    private PermissionRequest pendingCamera;
+    private boolean cameraPrompt;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override protected void onCreate(Bundle savedInstanceState) {
@@ -47,12 +54,61 @@ public final class MainActivity extends Activity {
         settings.setAllowContentAccess(false);
         settings.setBlockNetworkLoads(true);
         settings.setJavaScriptCanOpenWindowsAutomatically(false);
+        settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
         radio = new UsbBridge(web);
         web.setWebViewClient(new OfflineClient());
+        web.setWebChromeClient(new CameraClient());
         web.addJavascriptInterface(radio, "LoRaDroid");
         web.loadUrl(LocalSite.HOME);
+    }
+
+    private boolean cameraAllowed(PermissionRequest request) {
+        String[] resources = request.getResources();
+        return resources.length == 1 && PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resources[0])
+                && LocalSite.cameraOrigin(request.getOrigin().toString(), web.getUrl())
+                && !isFinishing() && !isDestroyed();
+    }
+
+    private void finishCameraRequest(boolean allowed) {
+        PermissionRequest request = pendingCamera;
+        pendingCamera = null;
+        if (request == null) return;
+        if (allowed && cameraAllowed(request)) {
+            request.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+        } else {
+            request.deny();
+        }
+    }
+
+    private final class CameraClient extends WebChromeClient {
+        @Override public void onPermissionRequest(PermissionRequest request) {
+            if (cameraPrompt || !cameraAllowed(request)) {
+                request.deny();
+                return;
+            }
+            pendingCamera = request;
+            if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                finishCameraRequest(true);
+            } else {
+                cameraPrompt = true;
+                requestPermissions(new String[]{Manifest.permission.CAMERA}, CAMERA_REQUEST);
+            }
+        }
+
+        @Override public void onPermissionRequestCanceled(PermissionRequest request) {
+            if (pendingCamera == request) pendingCamera = null;
+        }
+    }
+
+    @Override public void onRequestPermissionsResult(int code, String[] permissions, int[] grants) {
+        super.onRequestPermissionsResult(code, permissions, grants);
+        if (code == CAMERA_REQUEST) {
+            cameraPrompt = false;
+            finishCameraRequest(permissions.length == 1 && Manifest.permission.CAMERA.equals(permissions[0])
+                    && grants.length == 1 && grants[0] == PackageManager.PERMISSION_GRANTED);
+        }
     }
 
     private final class OfflineClient extends WebViewClient {
@@ -62,6 +118,7 @@ public final class MainActivity extends Activity {
         }
 
         @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap icon) {
+            finishCameraRequest(false);
             radio.navigating();
         }
 
@@ -94,11 +151,13 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onStop() {
+        finishCameraRequest(false);
         web.evaluateJavascript("window.dispatchEvent(new Event('loraphone-suspend'));", null);
         super.onStop();
     }
 
     @Override protected void onDestroy() {
+        finishCameraRequest(false);
         radio.shutdown();
         web.removeJavascriptInterface("LoRaDroid");
         if (web.getParent() instanceof ViewGroup parent) parent.removeView(web);

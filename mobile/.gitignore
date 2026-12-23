@@ -1,0 +1,8 @@
+.expo/
+node_modules/
+android/
+ios/
+*.keystore
+*.jks
+*.log
+dist/
