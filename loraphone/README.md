@@ -13,7 +13,8 @@ Mensajes cifrados entre dos ESP32-C3. Cada mensaje admite de 1 a 233 bytes de te
 | Equipo | Conexión local |
 | --- | --- |
 | [Android nativo](../android/README.md) | Conectá el USB nativo de una ESP32-C3 al teléfono mediante un cable de datos u OTG. Tocá **Conectar C3 por USB** y aceptá el permiso. |
-| iPhone con app nativa | Usá el [adaptador LoRaPhone USB MIDI](../adapter/README.md) con una ESP32-S3 y una C3 alimentada por separado. Conectá la S3 al iPhone y tocá **Conectar por USB MIDI**. Esta ruta necesita validación física. |
+| [iPhone nativo](../ios/README.md) | Usá el [adaptador LoRaPhone USB MIDI](../adapter/README.md) con una ESP32-S3 y una C3 alimentada por separado. Conectá la S3 al iPhone y tocá **Conectar por USB MIDI**. Esta ruta necesita validación física. |
+| [Terminal de Node.js](../cli/README.md) | Elegí la C3 por su puerto USB e ingresá el código de sala en privado. |
 | Navegador con Web Serial o WebUSB | Tocá **Conectar C3 por USB** y elegí tu C3. El navegador puede volver a pedirte elegir la placa cuando reabras la app. |
 
 ## Al bloquear y volver a abrir

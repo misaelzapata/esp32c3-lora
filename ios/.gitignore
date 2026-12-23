@@ -1,0 +1,11 @@
+/Generated/
+/LoRaPhone.xcodeproj/
+xcuserdata/
+*.xcuserstate
+*.xcresult
+*.xcarchive
+*.mobileprovision
+*.p12
+*.cer
+*.ipa
+.DS_Store
